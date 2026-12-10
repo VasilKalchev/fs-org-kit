@@ -74,7 +74,25 @@ destination. Feasibility not tested - unclear how questions attach to
 entries, how branches resolve to a single destination, or how this
 interacts with inheritance.
 
----
+### Record of what `--fix` changed, and a dry run
 
-Within a section, order is not priority order. Each item is
-independent and can be picked up on its own.
+A fix run reports only each fixer's one-line summary, truncated at
+`MAX_REPORTED` entries (`transfer-v1/_shared.py`). For fixers that move
+or copy (`transfer-v1`, `staleness-v1`) a full record of what went
+where would make a bad run reversible, and a dry run would show it
+before anything moves. Open: where the record lives (stdout, a file,
+the cache), and whether a dry run is a protocol flag every fixer must
+accept or a manifest-declared capability, since every existing fixer's
+argparse rejects an unknown flag (the same constraint `--cache-dir`
+was made additive for).
+
+### `basename-sync-v1`: what a relative `fixer_script` is relative to
+
+A relative `fixer_script` resolves against the runner's working
+directory, so the same standard works from one directory and fails
+from another. Resolving it against the standard's directory isn't
+available: a rule receives only its target and `params`. Open: require
+an absolute or `~` path (rejected as bad params otherwise), or resolve
+it against the target.
+
+### GUI application for editing the TOML file
