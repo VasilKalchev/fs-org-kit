@@ -2,10 +2,17 @@
 """
 Renders the terminal screenshots in README.md as SVG.
 
-The captures are real output - run the command in `examples/para/`,
-paste what it printed into the SESSIONS table below, and re-run this:
+The captures are real output. Either paste what a command printed into
+the SESSIONS table below and re-run this with no arguments:
 
     python doc/assets/render-terminal.py
+
+or pipe real ANSI-coloured output straight in with --from-ansi (a pipe
+isn't a tty, so force one to keep colour alive):
+
+    script -qc "fs-org-run fs-org-std.toml" /dev/null \\
+        | python doc/assets/render-terminal.py --from-ansi "fs-org-run" \\
+              --command "fs-org-run fs-org-std.toml" -o run.svg
 
 Text is laid out on a fixed character grid (every run is positioned by
 column and pinned with `textLength`), so the image looks the same
@@ -13,12 +20,16 @@ whichever monospace font the reader's browser picks.
 
 Styles map to the ANSI colours the tools actually emit - `yellow` is
 `\\033[33m` (violation), `green` is `\\033[32m` (fixed), `dim` is
-`\\033[2m` (skipped). Anything else is default foreground.
+`\\033[2m` (skipped). Anything else is default foreground. This is the
+same table as fs_org_kit/runner.py's `_COLOR`, kept in sync by hand.
 
 The window is drawn as KDE's Breeze decoration - centred title, chevron
 buttons on the right - over Konsole's Breeze colour scheme.
 """
 
+import argparse
+import re
+import sys
 from pathlib import Path
 
 OUT = Path(__file__).parent
@@ -138,6 +149,41 @@ def plain(text):
     return [(text, "fg")]
 
 
+# fs_org_kit/runner.py's _COLOR, by SGR code instead of by status name -
+# "0" is its "reset", mapped back to the default foreground here.
+ANSI_STYLE = {"33": "yellow", "31": "red", "32": "green", "2": "dim", "0": "fg"}
+ANSI_RE = re.compile(r"\033\[(\d+)m")
+
+
+def parse_ansi(line):
+    """Split one line of raw ANSI-coloured text into (text, style) runs,
+    the same shape a hand-written SESSIONS line uses. Unrecognised SGR
+    codes are ignored (style carries over) rather than raising, since a
+    real terminal capture may contain codes this tool doesn't style."""
+    runs = []
+    style = "fg"
+    pos = 0
+    for m in ANSI_RE.finditer(line):
+        if m.start() > pos:
+            runs.append((line[pos:m.start()], style))
+        style = ANSI_STYLE.get(m.group(1), style)
+        pos = m.end()
+    if pos < len(line):
+        runs.append((line[pos:], style))
+    return runs
+
+
+def from_ansi(raw, command):
+    """Turn a raw ANSI-coloured capture (e.g. piped stdin) into the list
+    of styled lines render() expects, with a synthetic prompt row for
+    `command` prepended - real output never contains the shell prompt
+    that invoked it."""
+    lines = [prompt(command), []] if command else []
+    for raw_line in raw.replace("\r\n", "\n").rstrip("\n").split("\n"):
+        lines.append(parse_ansi(raw_line) if raw_line else [])
+    return lines
+
+
 def status(prefix, word, style, rest):
     return [(prefix + " [", "fg"), (word, style), ("] ", "fg"), (rest, "fg")]
 
@@ -200,6 +246,26 @@ SESSIONS = {
 }
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--from-ansi", metavar="TITLE", help="read a real ANSI-coloured capture from stdin, titled TITLE, instead of rendering SESSIONS")
+    parser.add_argument("--command", help="command line shown as the synthetic '$ ...' prompt row (--from-ansi only; omit for no prompt row)")
+    parser.add_argument("-o", "--output", help="output SVG filename or path (--from-ansi only, required with it)")
+    args = parser.parse_args()
+
+    if args.from_ansi is None:
+        if args.command or args.output:
+            parser.error("--command/-o only apply with --from-ansi")
+        for title, (name, lines) in SESSIONS.items():
+            render(title, lines, OUT / name)
+        return
+
+    if not args.output:
+        parser.error("--from-ansi requires -o/--output")
+    lines = from_ansi(sys.stdin.read(), args.command)
+    out_path = Path(args.output)
+    render(args.from_ansi, lines, out_path if out_path.parent != Path(".") else OUT / out_path)
+
+
 if __name__ == "__main__":
-    for title, (name, lines) in SESSIONS.items():
-        render(title, lines, OUT / name)
+    main()
