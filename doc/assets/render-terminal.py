@@ -86,15 +86,9 @@ def escape(text):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def render(title, lines, path):
-    rows = [r for line in lines for r in wrap(line, COLS)]
-    width = round(COLS * CELL_W + 2 * PAD_X)
-    height = BAR_H + PAD_TOP + len(rows) * LINE_H + PAD_BOTTOM
-
+def window(title, width, height):
+    """The Breeze window frame every picture here is drawn in."""
     svg = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="0 0 {width} {height}" role="img" aria-label="{escape(title)} terminal output">',
-        f"  <title>{escape(title)}</title>",
         f'  <rect width="{width}" height="{height}" rx="6" fill="{CHROME["bg"]}" '
         f'stroke="{CHROME["border"]}"/>',
         f'  <path d="M0 6a6 6 0 0 1 6-6h{width - 12}a6 6 0 0 1 6 6v{BAR_H - 6}H0z" '
@@ -119,21 +113,42 @@ def render(title, lines, path):
             f'  <path d="{d}" fill="none" stroke="{CHROME["button"]}" stroke-width="1.5" '
             f'stroke-linecap="round" stroke-linejoin="round"/>'
         )
+    return svg
+
+
+def text_row(row, y):
+    """One laid-out row of (text, style) runs with its baseline at y."""
+    svg = []
+    col = 0
+    for text, style in row:
+        stripped = text.strip()
+        if stripped:
+            x = round(PAD_X + (col + len(text) - len(text.lstrip())) * CELL_W, 1)
+            svg.append(
+                f'    <text x="{x}" y="{y}" fill="{PALETTE[style]}" '
+                f'textLength="{round(len(stripped) * CELL_W, 1)}" '
+                f'lengthAdjust="spacingAndGlyphs">{escape(stripped)}</text>'
+            )
+        col += len(text)
+    return svg
+
+
+def render(title, lines, path):
+    rows = [r for line in lines for r in wrap(line, COLS)]
+    width = round(COLS * CELL_W + 2 * PAD_X)
+    height = BAR_H + PAD_TOP + len(rows) * LINE_H + PAD_BOTTOM
+
+    svg = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img" aria-label="{escape(title)} terminal output">',
+        f"  <title>{escape(title)}</title>",
+        *window(title, width, height),
+    ]
 
     svg.append(f"  <g font-family='{FONT}' font-size=\"{FONT_SIZE}\" xml:space=\"preserve\">")
     for r, row in enumerate(rows):
         y = round(BAR_H + PAD_TOP + r * LINE_H + FONT_SIZE, 1)
-        col = 0
-        for text, style in row:
-            stripped = text.strip()
-            if stripped:
-                x = round(PAD_X + (col + len(text) - len(text.lstrip())) * CELL_W, 1)
-                svg.append(
-                    f'    <text x="{x}" y="{y}" fill="{PALETTE[style]}" '
-                    f'textLength="{round(len(stripped) * CELL_W, 1)}" '
-                    f'lengthAdjust="spacingAndGlyphs">{escape(stripped)}</text>'
-                )
-            col += len(text)
+        svg += text_row(row, y)
     svg += ["  </g>", "</svg>", ""]
 
     path.write_text("\n".join(svg))

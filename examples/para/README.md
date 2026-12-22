@@ -29,6 +29,8 @@ gives the "not decided yet" pile somewhere to live.
 
 ## The tree
 
+![The tree in a file manager, its five mistakes marked](../../doc/assets/tree.svg)
+
 ```
 tree/
 ├── archive/

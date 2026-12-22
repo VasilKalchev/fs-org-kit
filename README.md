@@ -106,6 +106,10 @@ work is planned up front from the tree as it was, and `projects/*/` had
 already matched a folder that was gone by the time its turn came. A skip
 isn't a failure, and a second run reports the true state.
 
+The same run, seen from the file manager:
+
+![A stale project folder moving from projects to archive as fs-org-run --fix runs](doc/assets/fix-animated.svg)
+
 Plenty of rules deliberately ship *without* a fixer. Whether a badly
 named file should be renamed or refiled, and what a missing README
 should say, are decisions a script has no business making.
@@ -135,6 +139,8 @@ The example is a toy tree that ships with five mistakes in it, so the
 first run has something to say. Nothing here touches anything outside
 the example directory.
 
+![The example tree in a file manager, its five mistakes marked](doc/assets/tree.svg)
+
 ```bash
 cd examples/para
 fs-org-validate fs-org-std.toml     # check the standard itself - reads no filesystem
@@ -142,7 +148,7 @@ fs-org-run      fs-org-std.toml     # check the tree against it
 fs-org-doc      fs-org-std.toml     # print the generated documentation
 ```
 
-That's the output in the screenshot above. No two of those five mistakes
+That's the output in the first screenshot. No two of those five mistakes
 are found the same way - one rule on a path, one on a glob, one blanket
 rule over every folder on disk, and one asking about two paths at once.
 [`examples/para/README.md`](examples/para/README.md) walks the rest of
