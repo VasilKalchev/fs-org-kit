@@ -251,12 +251,14 @@ each attachment site:
 | Lifecycle | [`ongoing`](#enums) |
 ```
 
-Then a `Rules` section inverts it — every rule, and everywhere it is
+Then a `Rules` section inverts it — every rule, what it does, and everywhere it is
 attached — which is the view the TOML can't give you, since attachments
 are scattered across it by location:
 
 ```markdown
 ### `naming-pattern-v1`
+
+Checks file and/or folder names against a regular expression - either every name must match it (allow), or no name may match it (disallow).
 
 **Attached at 2 location(s):**
 

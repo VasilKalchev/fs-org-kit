@@ -71,9 +71,9 @@
 
 **Attached rules:**
 
-| Rule | Reason |
-|---|---|
-| [`required-content-v1`](#required-content-v1) | a project without a written definition of done drifts into being an area |
+| Rule | What it does | Reason |
+|---|---|---|
+| [`required-content-v1`](#required-content-v1) | Checks a path for entries it must have, should have, or must not have - e.g. a project folder required to contain README.md and suggested to contain .git/. | a project without a written definition of done drifts into being an area |
 
 ### `areas/`
 
@@ -111,9 +111,9 @@
 
 **Attached rules:**
 
-| Rule | Reason |
-|---|---|
-| [`empty-v1`](#empty-v1) | a zero-byte file in the inbox is a failed download, not something waiting to be filed |
+| Rule | What it does | Reason |
+|---|---|---|
+| [`empty-v1`](#empty-v1) | Reports zero-byte files and empty folders under a path - leftovers from an interrupted download, a failed export, or a folder whose contents were moved out and never cleaned up. | a zero-byte file in the inbox is a failed download, not something waiting to be filed |
 
 ### `projects/`
 
@@ -134,9 +134,9 @@
 
 **Attached rules:**
 
-| Rule | Reason |
-|---|---|
-| [`staleness-v1`](#staleness-v1) | a project nobody has touched in three months is finished or abandoned - either way it belongs in archive/ |
+| Rule | What it does | Reason |
+|---|---|---|
+| [`staleness-v1`](#staleness-v1) | Checks each direct child of a path against an age threshold - either flagging things that have gone stale (mode="stale", for active folders that should stay current) or things that are unexpectedly active (mode="active", for archive folders that shouldn't be seeing new activity). | a project nobody has touched in three months is finished or abandoned - either way it belongs in archive/ |
 
 ### `projects/*/`
 
@@ -156,9 +156,9 @@
 
 **Attached rules:**
 
-| Rule | Reason |
-|---|---|
-| [`required-content-v1`](#required-content-v1) | a project without a written definition of done drifts into being an area |
+| Rule | What it does | Reason |
+|---|---|---|
+| [`required-content-v1`](#required-content-v1) | Checks a path for entries it must have, should have, or must not have - e.g. a project folder required to contain README.md and suggested to contain .git/. | a project without a written definition of done drifts into being an area |
 
 ### `resources/`
 
@@ -178,9 +178,9 @@
 
 **Attached rules:**
 
-| Rule | Reason |
-|---|---|
-| [`naming-pattern-v1`](#naming-pattern-v1) | reference material is only findable if it is named for what it contains |
+| Rule | What it does | Reason |
+|---|---|---|
+| [`naming-pattern-v1`](#naming-pattern-v1) | Checks file and/or folder names against a regular expression - either every name must match it (allow), or no name may match it (disallow). | reference material is only findable if it is named for what it contains |
 
 ## Cross-Path Sets
 
@@ -190,9 +190,9 @@
 
 **Attached rules:**
 
-| Rule | Reason |
-|---|---|
-| [`duplicate-files-v1`](#duplicate-files-v1) | a file that is in the inbox and already filed is a filing job that stopped halfway |
+| Rule | What it does | Reason |
+|---|---|---|
+| [`duplicate-files-v1`](#duplicate-files-v1) | Finds byte-identical files by content hash - either within a single path (scope=single) or only across the given paths (scope=cross), e.g. the same photo sitting in both an inbox and its filed destination. Hashes are cached on disk and reused until a file's size or mtime changes. | a file that is in the inbox and already filed is a filing job that stopped halfway |
 
 ## Reserved Folders
 
@@ -216,13 +216,15 @@ Reserved-name prefix: `_`
 
 **Attached rules:**
 
-| Rule | Reason |
-|---|---|
-| [`link-policy-v1`](#link-policy-v1) | an attachments folder that has grown subfolders has stopped being an attachments folder |
+| Rule | What it does | Reason |
+|---|---|---|
+| [`link-policy-v1`](#link-policy-v1) | Constrains which kinds of entry may appear under a path - real files, folders, and links each independently required, allowed, or forbidden. | an attachments folder that has grown subfolders has stopped being an attachments folder |
 
 ## Rules
 
 ### `duplicate-files-v1`
+
+Finds byte-identical files by content hash - either within a single path (scope=single) or only across the given paths (scope=cross), e.g. the same photo sitting in both an inbox and its filed destination. Hashes are cached on disk and reused until a file's size or mtime changes.
 
 **Attached at 1 location(s):**
 
@@ -230,17 +232,23 @@ Reserved-name prefix: `_`
 
 ### `empty-v1`
 
+Reports zero-byte files and empty folders under a path - leftovers from an interrupted download, a failed export, or a folder whose contents were moved out and never cleaned up.
+
 **Attached at 1 location(s):**
 
 - [`inbox/`](#inbox/) - a zero-byte file in the inbox is a failed download, not something waiting to be filed
 
 ### `link-policy-v1`
 
+Constrains which kinds of entry may appear under a path - real files, folders, and links each independently required, allowed, or forbidden.
+
 **Attached at 1 location(s):**
 
 - [`folders.reserved."_attachments"`](#_attachments) - an attachments folder that has grown subfolders has stopped being an attachments folder
 
 ### `naming-pattern-v1`
+
+Checks file and/or folder names against a regular expression - either every name must match it (allow), or no name may match it (disallow).
 
 **Attached at 2 location(s):**
 
@@ -249,12 +257,16 @@ Reserved-name prefix: `_`
 
 ### `required-content-v1`
 
+Checks a path for entries it must have, should have, or must not have - e.g. a project folder required to contain README.md and suggested to contain .git/.
+
 **Attached at 2 location(s):**
 
 - [`archive/*/`](#archive/*/) - a project without a written definition of done drifts into being an area
 - [`projects/*/`](#projects/*/) - a project without a written definition of done drifts into being an area
 
 ### `staleness-v1`
+
+Checks each direct child of a path against an age threshold - either flagging things that have gone stale (mode="stale", for active folders that should stay current) or things that are unexpectedly active (mode="active", for archive folders that shouldn't be seeing new activity).
 
 **Attached at 1 location(s):**
 

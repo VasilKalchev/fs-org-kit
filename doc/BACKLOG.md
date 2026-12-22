@@ -24,16 +24,6 @@ or `doc.py` flags) to:
 - optional per-entry link to the actual folder on disk - for the
   Obsidian variant, `[folder-display-name](file:////home/user-name/folder)`
 
-### `purpose` → generated docs
-
-Every bundled rule manifest already carries a one-sentence `purpose`
-(`doc/RULES.md`'s field table: "shown in generated documentation").
-`doc.py` never reads it. Add it to the per-namespace rule-attachment
-rendering — next to each rule ID and its `reason`, the way `reason`
-already renders, so a generated doc explains both *why* a rule is
-attached (`reason`, per-attachment) and *what it checks*
-(`purpose`, per-rule).
-
 ### `severity`-aware reporting
 
 `severity` is enum-checked at discovery time but never leaves

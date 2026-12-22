@@ -11,6 +11,12 @@ Four commands: `fs-org-validate`, `fs-org-run`, `fs-org-doc`,
 
 ## 0.5
 
+### Generated docs say what each rule does
+
+`fs-org-doc` renders each rule's manifest `purpose`: as a column beside
+`reason` in every attached-rules table, and under the rule's heading in
+the Rules section.
+
 ### Fixes from a full codebase review
 
 **Core.**

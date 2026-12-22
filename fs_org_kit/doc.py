@@ -252,30 +252,31 @@ def _render_attribute_table(b: DocBuilder, resolved: ResolvedEntry, spec: FieldS
         b.line()
 
 
-def _render_rule_table(b: DocBuilder, rows: list[tuple[str, str]]) -> None:
-    """The `| Rule | Reason |` table shared by a resolved (path/folder)
+def _render_rule_table(b: DocBuilder, rows: list[tuple[str, str]], purposes: dict[str, str]) -> None:
+    """The `| Rule | What it does | Reason |` table shared by a resolved (path/folder)
     entry's attachments and a `paths.cross` set's - each just gets there
     from a different rules-table shape, normalized to (rule_id, reason)
-    rows before it does."""
+    rows before it does. `purposes` is each rule's manifest `purpose`,
+    blank when its author left it out."""
     if not rows:
         return
     b.line("**Attached rules:**")
     b.line()
-    b.line("| Rule | Reason |")
-    b.line("|---|---|")
+    b.line("| Rule | What it does | Reason |")
+    b.line("|---|---|---|")
     for rule_id, reason in rows:
         rule_slug = slug_for(f"`{rule_id}`")
-        b.line(f"| {link(f'`{rule_id}`', rule_slug)} | {cell(reason)} |")
+        b.line(f"| {link(f'`{rule_id}`', rule_slug)} | {cell(purposes.get(rule_id, ''))} | {cell(reason)} |")
     b.line()
 
 
-def _render_rule_attachments(b: DocBuilder, resolved: ResolvedEntry) -> None:
+def _render_rule_attachments(b: DocBuilder, resolved: ResolvedEntry, purposes: dict[str, str]) -> None:
     rows = [
         (rule_id, a.instance.get("reason", ""))
         for rule_id, attachments in sorted(resolved.rules.items())
         for a in attachments
     ]
-    _render_rule_table(b, rows)
+    _render_rule_table(b, rows, purposes)
 
 
 def _add_path_toc_tree(b: DocBuilder, keys: list[str]) -> None:
@@ -292,7 +293,9 @@ def _add_path_toc_tree(b: DocBuilder, keys: list[str]) -> None:
         b.toc_entry(3 + depth, label, slug_for(f"`{key}`"))
 
 
-def render_paths(b: DocBuilder, resolved_paths: dict[str, ResolvedEntry], spec: FieldSpec) -> None:
+def render_paths(
+    b: DocBuilder, resolved_paths: dict[str, ResolvedEntry], spec: FieldSpec, purposes: dict[str, str],
+) -> None:
     if not resolved_paths:
         return
     b.heading(2, "Paths", slug_for("Paths"))
@@ -300,11 +303,11 @@ def render_paths(b: DocBuilder, resolved_paths: dict[str, ResolvedEntry], spec: 
         resolved = resolved_paths[key]
         b.heading(3, f"`{key}`", slug_for(f"`{key}`"), in_toc=False)
         _render_attribute_table(b, resolved, spec)
-        _render_rule_attachments(b, resolved)
+        _render_rule_attachments(b, resolved, purposes)
     _add_path_toc_tree(b, list(resolved_paths.keys()))
 
 
-def render_cross(b: DocBuilder, data: dict[str, Any]) -> None:
+def render_cross(b: DocBuilder, data: dict[str, Any], purposes: dict[str, str]) -> None:
     paths = data.get("paths", {})
     cross_sets = paths.get("cross", [])
     if not isinstance(cross_sets, list) or not cross_sets:
@@ -327,10 +330,13 @@ def render_cross(b: DocBuilder, data: dict[str, Any]) -> None:
             if isinstance(inst, dict)
         ]
         if rows:
-            _render_rule_table(b, rows)
+            _render_rule_table(b, rows, purposes)
 
 
-def render_folders(b: DocBuilder, data: dict[str, Any], resolved_folders: dict[str, ResolvedEntry], spec: FieldSpec) -> None:
+def render_folders(
+    b: DocBuilder, data: dict[str, Any], resolved_folders: dict[str, ResolvedEntry], spec: FieldSpec,
+    purposes: dict[str, str],
+) -> None:
     if not resolved_folders:
         return
     b.heading(2, "Reserved Folders", slug_for("Reserved Folders"))
@@ -342,10 +348,12 @@ def render_folders(b: DocBuilder, data: dict[str, Any], resolved_folders: dict[s
         resolved = resolved_folders[name]
         b.heading(3, f"`{name}`", slug_for(f"`{name}`"))
         _render_attribute_table(b, resolved, spec)
-        _render_rule_attachments(b, resolved)
+        _render_rule_attachments(b, resolved, purposes)
 
 
-def render_rules(b: DocBuilder, sites_by_rule: dict[str, list[RuleAttachmentSite]]) -> None:
+def render_rules(
+    b: DocBuilder, sites_by_rule: dict[str, list[RuleAttachmentSite]], purposes: dict[str, str],
+) -> None:
     attached_ids = sorted(sites_by_rule.keys())
     if not attached_ids:
         return
@@ -353,6 +361,9 @@ def render_rules(b: DocBuilder, sites_by_rule: dict[str, list[RuleAttachmentSite
 
     for rule_id in attached_ids:
         b.heading(3, f"`{rule_id}`", slug_for(f"`{rule_id}`"))
+        if purposes.get(rule_id):
+            b.line(cell(purposes[rule_id]))
+            b.line()
         sites = sites_by_rule[rule_id]
         b.line(f"**Attached at {len(sites)} location(s):**")
         b.line()
@@ -463,14 +474,15 @@ def generate(data: dict[str, Any], validator: Validator, title: str | None) -> s
     doc_title = title or f"{Path(data.get('root', 'Standard')).name or 'Standard'} - fs-org-std"
 
     sites_by_rule = collect_rule_sites(data, validator.resolved_paths, validator.resolved_folders)
+    purposes = {rule_id: entry.purpose for rule_id, entry in validator.rule_catalog.items()}
 
     # rendered in this fixed order so cross-references are always to a
     # section that's either already rendered above, or will exist below
     render_overview(b, data, validator.resolved_paths, validator.resolved_folders)
-    render_paths(b, validator.resolved_paths, validator.path_fields)
-    render_cross(b, data)
-    render_folders(b, data, validator.resolved_folders, validator.folder_fields)
-    render_rules(b, sites_by_rule)
+    render_paths(b, validator.resolved_paths, validator.path_fields, purposes)
+    render_cross(b, data, purposes)
+    render_folders(b, data, validator.resolved_folders, validator.folder_fields, purposes)
+    render_rules(b, sites_by_rule, purposes)
     render_enums(b, data)
     render_abbreviations(b, data)
     render_tags(b, data)

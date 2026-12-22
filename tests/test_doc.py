@@ -425,6 +425,56 @@ allowed = ["png"]
         assert "Attached at 2 location" in out
 
 
+class TestRulePurpose:
+    """A rule's manifest `purpose` says what it does, next to the
+    attachment's `reason`, which says why it is attached there."""
+
+    ATTACHED = """
+[paths."a/"]
+purpose = "A"
+
+[paths."a/".group]
+lifecycle = "ongoing"
+origin = ["self"]
+
+[[paths."a/".rules.my-rule-v1]]
+reason = "reason A"
+
+[[paths.cross]]
+paths = ["a/", "a/b/"]
+
+[[paths.cross.rules.my-rule-v1]]
+reason = "reason cross"
+
+[folders.reserved."_x"]
+
+[[folders.reserved."_x".rules.my-rule-v1]]
+reason = "reason folder"
+"""
+
+    def _render(self, tmp_path, capsys, purpose_line: str) -> str:
+        rule_dir = tmp_path / "rules.own" / "my-rule-v1"
+        rule_dir.mkdir(parents=True)
+        (rule_dir / "my-rule-v1.toml").write_text(
+            f'version = "1.0"\n{purpose_line}\nseverity = "warn"\nscope = "both"\nprotocol_version = "1.0"\n'
+        )
+        (rule_dir / "my-rule-v1-check.py").write_text("")
+        std = write_standard(tmp_path, self.ATTACHED)
+        assert main([str(std)]) == 0, capsys.readouterr().err
+        return capsys.readouterr().out
+
+    def test_shown_at_every_attachment_and_under_the_rule(self, tmp_path, capsys):
+        out = self._render(tmp_path, capsys, 'purpose = "Checks a | b."')
+        for reason in ("reason A", "reason cross", "reason folder"):
+            assert f"| [`my-rule-v1`](#my-rule-v1) | Checks a \\| b. | {reason} |" in out
+        assert "### `my-rule-v1`\n\nChecks a \\| b.\n\n**Attached at 3" in out
+
+    def test_a_rule_without_one_still_renders(self, tmp_path, capsys):
+        out = self._render(tmp_path, capsys, "")
+        assert "| [`my-rule-v1`](#my-rule-v1) |  | reason A |" in out
+        assert "### `my-rule-v1`\n\n**Attached at 3" in out
+
+
 class TestNoEmDashes:
 
     def test_generated_output_has_no_em_dashes(self, tmp_path, capsys):

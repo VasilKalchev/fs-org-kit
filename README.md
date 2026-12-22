@@ -45,8 +45,8 @@ origin = ["self"]
 ```
 
 `fs-org-doc` turns the whole file into a Markdown document - a table of
-contents, a section per folder, and a section per rule listing
-everywhere it's attached and why:
+contents, a section per folder, and a section per rule saying what it
+does, everywhere it's attached and why:
 
 > ### `projects/*/`
 >
@@ -62,9 +62,9 @@ everywhere it's attached and why:
 >
 > **Attached rules:**
 >
-> | Rule | Reason |
-> |---|---|
-> | `required-content-v1` | a project without a written definition of done drifts into being an area |
+> | Rule | What it does | Reason |
+> |---|---|---|
+> | `required-content-v1` | Checks a path for entries it must have, should have, or must not have - e.g. a project folder required to contain README.md and suggested to contain .git/. | a project without a written definition of done drifts into being an area |
 
 The document is generated from the *resolved* standard, so a folder that
 inherits its description from another shows the real text rather than a
