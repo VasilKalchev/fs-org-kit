@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="785" height="465" viewBox="0 0 785 465" role="img" aria-label="fs-org-run --fix moving a stale project to the archive">
+  <title>fs-org-run --fix moving a stale project to the archive</title>
+  <style>@media (prefers-reduced-motion:no-preference){@keyframes old{0%,52%{opacity:1}52.1%,100%{opacity:0}}.old{animation:old 12s linear infinite}@keyframes new{0%,52%{opacity:0}52.1%,100%{opacity:1}}.new{animation:new 12s linear infinite}@keyframes mark{0%,34%{opacity:0}36%,66%{opacity:1}72%,100%{opacity:0}}.mark{animation:mark 12s linear infinite}@keyframes out{0%,34%{opacity:0}34.1%,100%{opacity:1}}.out{animation:out 12s linear infinite}@keyframes m3{0%,42%{transform:translateY(-23px)}52%,100%{transform:none}}.m3{animation:m3 12s ease-in-out infinite}@keyframes m4{0%,42%{transform:translateY(-23px)}52%,100%{transform:none}}.m4{animation:m4 12s ease-in-out infinite}@keyframes m5{0%,42%{transform:translateY(-23px)}52%,100%{transform:none}}.m5{animation:m5 12s ease-in-out infinite}@keyframes m6{0%,42%{transform:translateY(-23px)}52%,100%{transform:none}}.m6{animation:m6 12s ease-in-out infinite}@keyframes m7{0%,42%{transform:translateY(-23px)}52%,100%{transform:none}}.m7{animation:m7 12s ease-in-out infinite}@keyframes m2{0%,42%{transform:translateY(115px)}52%,100%{transform:none}}.m2{animation:m2 12s ease-in-out infinite}@keyframes type{0%,8%{transform:none;animation-timing-function:steps(32)}28%,100%{transform:translateX(231.4px)}}.type{animation:type 12s linear infinite}}</style>
+  <rect width="785" height="277" rx="6" fill="#232629" stroke="#3b4247"/>
+  <path d="M0 6a6 6 0 0 1 6-6h773a6 6 0 0 1 6 6v26H0z" fill="#31363b"/>
+  <path d="M0 32h785" stroke="#3b4247"/>
+  <text x="392.5" y="20" fill="#b6bdc4" font-size="11.5" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace'>tree - File manager</text>
+  <path d="M711 13L715 19L719 13" fill="none" stroke="#bdc3c7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M737 19L741 13L745 19" fill="none" stroke="#bdc3c7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M763 13L771 19M771 13L763 19" fill="none" stroke="#bdc3c7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family='"Noto Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif' font-size="12.5">
+  <path d="M0 58h785" stroke="#3b4247"/>
+  <text x="29" y="49" fill="#7f8c8d">Name</text>
+  <text x="400" y="49" fill="#7f8c8d">Size</text>
+  <text x="520" y="49" fill="#7f8c8d">Modified</text>
+  <g>
+    <path d="M14 71l4 4 4-4" fill="none" stroke="#7f8c8d" stroke-width="1.5"/><path d="M29 67h6l2 2h8v10h-16z" fill="#2980b9"/><path d="M29 71h16v8h-16z" fill="#3daee9"/><text x="52" y="77" fill="#eff0f1">archive</text>
+    <text x="400" y="77" fill="#7f8c8d" class="old" opacity="0">1 item</text><text x="400" y="77" fill="#7f8c8d" class="new">2 items</text>
+    <text x="520" y="77" fill="#7f8c8d">today</text>
+  </g>
+  <g>
+    <path d="M36 92l4 4-4 4" fill="none" stroke="#7f8c8d" stroke-width="1.5"/><path d="M49 90h6l2 2h8v10h-16z" fill="#2980b9"/><path d="M49 94h16v8h-16z" fill="#3daee9"/><text x="72" y="100" fill="#eff0f1">2025-kitchen-remodel</text>
+    <text x="400" y="100" fill="#7f8c8d">2 items</text>
+    <text x="520" y="100" fill="#7f8c8d">today</text>
+  </g>
+  <g class="m3">
+    <path d="M16 138l4 4-4 4" fill="none" stroke="#7f8c8d" stroke-width="1.5"/><path d="M29 136h6l2 2h8v10h-16z" fill="#2980b9"/><path d="M29 140h16v8h-16z" fill="#3daee9"/><text x="52" y="146" fill="#eff0f1">areas</text>
+    <text x="400" y="146" fill="#7f8c8d">3 items</text>
+    <text x="520" y="146" fill="#7f8c8d">today</text>
+  </g>
+  <g class="m4">
+    <path d="M16 161l4 4-4 4" fill="none" stroke="#7f8c8d" stroke-width="1.5"/><path d="M29 159h6l2 2h8v10h-16z" fill="#2980b9"/><path d="M29 163h16v8h-16z" fill="#3daee9"/><text x="52" y="169" fill="#eff0f1">inbox</text>
+    <text x="400" y="169" fill="#7f8c8d">1 item</text>
+    <text x="520" y="169" fill="#7f8c8d">today</text>
+  </g>
+  <g class="m5">
+    <path d="M14 186l4 4 4-4" fill="none" stroke="#7f8c8d" stroke-width="1.5"/><path d="M29 182h6l2 2h8v10h-16z" fill="#2980b9"/><path d="M29 186h16v8h-16z" fill="#3daee9"/><text x="52" y="192" fill="#eff0f1">projects</text>
+    <text x="400" y="192" fill="#7f8c8d" class="old" opacity="0">3 items</text><text x="400" y="192" fill="#7f8c8d" class="new">2 items</text>
+    <text x="520" y="192" fill="#7f8c8d">today</text>
+  </g>
+  <g class="m6">
+    <path d="M36 207l4 4-4 4" fill="none" stroke="#7f8c8d" stroke-width="1.5"/><path d="M49 205h6l2 2h8v10h-16z" fill="#2980b9"/><path d="M49 209h16v8h-16z" fill="#3daee9"/><text x="72" y="215" fill="#eff0f1">apartment-move</text>
+    <text x="400" y="215" fill="#7f8c8d">4 items</text>
+    <text x="520" y="215" fill="#7f8c8d">today</text>
+  </g>
+  <g class="m7">
+    <path d="M36 230l4 4-4 4" fill="none" stroke="#7f8c8d" stroke-width="1.5"/><path d="M49 228h6l2 2h8v10h-16z" fill="#2980b9"/><path d="M49 232h16v8h-16z" fill="#3daee9"/><text x="72" y="238" fill="#eff0f1">guitar-lessons</text>
+    <text x="400" y="238" fill="#7f8c8d">2 items</text>
+    <text x="520" y="238" fill="#7f8c8d">today</text>
+  </g>
+  <g>
+    <path d="M16 253l4 4-4 4" fill="none" stroke="#7f8c8d" stroke-width="1.5"/><path d="M29 251h6l2 2h8v10h-16z" fill="#2980b9"/><path d="M29 255h16v8h-16z" fill="#3daee9"/><text x="52" y="261" fill="#eff0f1">resources</text>
+    <text x="400" y="261" fill="#7f8c8d">2 items</text>
+    <text x="520" y="261" fill="#7f8c8d">today</text>
+  </g>
+  <g class="m2">
+    <rect class="mark" x="6" y="108" width="773" height="22" rx="3" fill="#1f4a35" opacity="0"/>
+    <path d="M36 115l4 4-4 4" fill="none" stroke="#7f8c8d" stroke-width="1.5"/><path d="M49 113h6l2 2h8v10h-16z" fill="#2980b9"/><path d="M49 117h16v8h-16z" fill="#3daee9"/><text x="72" y="123" fill="#eff0f1">website-redesign</text>
+    <text x="400" y="123" fill="#7f8c8d">2 items</text>
+    <text x="520" y="123" fill="#f67400">200 days ago</text>
+  </g>
+  </g>
+  <g transform="translate(0 289)">
+  <rect width="785" height="176" rx="6" fill="#232629" stroke="#3b4247"/>
+  <path d="M0 6a6 6 0 0 1 6-6h773a6 6 0 0 1 6 6v26H0z" fill="#31363b"/>
+  <path d="M0 32h785" stroke="#3b4247"/>
+  <text x="392.5" y="20" fill="#b6bdc4" font-size="11.5" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace'>fs-org-run --fix</text>
+  <path d="M711 13L715 19L719 13" fill="none" stroke="#bdc3c7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M737 19L741 13L745 19" fill="none" stroke="#bdc3c7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M763 13L771 19M771 13L763 19" fill="none" stroke="#bdc3c7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family='ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace' font-size="12" xml:space="preserve">
+  <g>
+    <text x="18.0" y="58" fill="#7f8c8d" textLength="7.2" lengthAdjust="spacingAndGlyphs">$</text>
+    <text x="32.4" y="58" fill="#3daee9" textLength="72.0" lengthAdjust="spacingAndGlyphs">fs-org-run</text>
+    <text x="111.6" y="58" fill="#eff0f1" textLength="151.2" lengthAdjust="spacingAndGlyphs">fs-org-std.toml --fix</text>
+  </g>
+  <g class="out">
+  </g>
+  <g class="out">
+    <text x="18.0" y="96" fill="#eff0f1" textLength="302.4" lengthAdjust="spacingAndGlyphs">paths."projects/".rules.staleness-v1[0]: [</text>
+    <text x="320.4" y="96" fill="#27ae60" textLength="36.0" lengthAdjust="spacingAndGlyphs">FIXED</text>
+    <text x="356.4" y="96" fill="#eff0f1" textLength="7.2" lengthAdjust="spacingAndGlyphs">]</text>
+    <text x="370.8" y="96" fill="#eff0f1" textLength="396.0" lengthAdjust="spacingAndGlyphs">staleness-v1 (tree/projects): 1 item(s) moved to .../tr</text>
+    <text x="18.0" y="115" fill="#eff0f1" textLength="72.0" lengthAdjust="spacingAndGlyphs">ee/archive</text>
+  </g>
+  <g class="out">
+    <text x="18.0" y="134" fill="#eff0f1" textLength="367.2" lengthAdjust="spacingAndGlyphs">paths."projects/*/".rules.required-content-v1[0]: [</text>
+    <text x="385.2" y="134" fill="#7f8c8d" textLength="50.4" lengthAdjust="spacingAndGlyphs">SKIPPED</text>
+    <text x="435.6" y="134" fill="#eff0f1" textLength="7.2" lengthAdjust="spacingAndGlyphs">]</text>
+    <text x="450.0" y="134" fill="#eff0f1" textLength="316.8" lengthAdjust="spacingAndGlyphs">required-content-v1 (tree/projects/website-r</text>
+    <text x="18.0" y="153" fill="#eff0f1" textLength="439.2" lengthAdjust="spacingAndGlyphs">edesign): no longer exists (moved or removed during this run)</text>
+  </g>
+  </g>
+  <clipPath id="line"><rect x="32.4" y="42" width="230.4" height="24"/></clipPath>
+  <g clip-path="url(#line)"><g class="type" transform="translate(231.4 0)"><rect x="32.4" y="42" width="230.4" height="24" fill="#232629"/><rect x="32.4" y="46" width="7" height="14" fill="#eff0f1"/></g></g>
+  </g>
+</svg>

@@ -17,6 +17,12 @@ Four commands: `fs-org-validate`, `fs-org-run`, `fs-org-doc`,
 `reason` in every attached-rules table, and under the rule's heading in
 the Rules section.
 
+### File manager pictures
+
+`doc/assets/render-file-manager.py` draws the example tree with its five
+mistakes marked (`tree.svg`) and an animated `--fix` run
+(`fix-animated.svg`).
+
 ### Fixes from a full codebase review
 
 **Core.**
