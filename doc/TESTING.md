@@ -167,7 +167,7 @@ what did or didn't happen on disk.
 - **Full integration through `main()`**: clean run exits 0, a violation exits 1, a cataloged path that isn't on disk exits 0, an invalid standard exits 2, a fixer that archives a folder leaves the per-folder check already planned against its old location reporting `skipped` rather than `broken` and the run still exiting 0, the core PARA scenario end-to-end - moving a real folder on disk between two inheritance-linked locations needs zero standard edits and the run stays clean before and after, and a relative `root` resolves against the standard file's own directory rather than the process's current working directory
 - **Script output shape**: stdout that is valid JSON but not an object is `broken`, not a crash of the whole run, and a non-ASCII message survives the pipe because the child's stdio is UTF-8 on every platform
 
-### Doc generator tests (26 tests, `tests/test_doc.py`)
+### Doc generator tests (28 tests, `tests/test_doc.py`)
 
 A minimal, unconfigurable baseline by design - no section/diagram filtering,
 no grouping index, no rule-catalog detail table, nothing per-field marked
@@ -179,6 +179,7 @@ is the clean state configurability gets built up from later.
 - **Sections**: all present sections render by default; an empty section is omitted rather than emitted blank
 - **ToC**: present by default, paths nest by directory depth with only the leaf segment shown, and every link resolves to a real heading
 - **Rendering**: an inherited field shows its resolved value; the rules section lists every attachment site; a list-valued field becomes bullets rather than reaching the table as a Python repr, a string-valued one becomes a table row, one holding only empty placeholders is omitted, an undeclared field is never rendered at all, and a grouping value links to the enums section
+- **Rule purpose**: shown in path, cross-path and reserved-folder tables and under the rule's heading, escaped for a table cell; a manifest without one renders a blank cell and no stray line
 - **Tags**: a namespace renders its description and a row per value, cardinality is stated either way, several namespaces each get their own table, and an empty `[tags]` emits no section
 - **Output style**: generated Markdown contains no em dashes
 
