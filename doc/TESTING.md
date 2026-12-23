@@ -8,7 +8,7 @@ pytest                      # runs everything: core package + bundled rules
 ```
 
 More invocations (single module, single test, single rule) are in
-[CLAUDE.md](../CLAUDE.md#commands).
+[AGENTS.md](../AGENTS.md#commands).
 
 ## Test organization
 
