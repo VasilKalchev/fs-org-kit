@@ -11,6 +11,14 @@ Four commands: `fs-org-validate`, `fs-org-run`, `fs-org-doc`,
 
 ## 0.5
 
+### Reports honor a rule's `severity`
+
+`fs-org-run` labels and colours each `violation` and `unfixable` by its
+rule's manifest `severity` (`[VIOLATION warn]`). A finding from a
+`severity = "none"` rule is `silenced`: counted in the summary, no report
+line, no effect on the exit code. Anything parsing `[VIOLATION]` out of
+the report needs to allow for the label.
+
 ### Generated docs say what each rule does
 
 `fs-org-doc` renders each rule's manifest `purpose`: as a column beside

@@ -99,11 +99,11 @@ a rule attachment — and run it again to see what it catches.
 
 ```console
 $ fs-org-run fs-org-std.toml
-paths."inbox/".rules.empty-v1[0]: [VIOLATION] empty-v1 (tree/inbox): 1 empty item(s): untitled.md
-paths."projects/*/".rules.required-content-v1[0]: [VIOLATION] required-content-v1 (tree/projects/guitar-lessons): missing required: README.md
-paths."resources/".rules.naming-pattern-v1[0]: [VIOLATION] naming-pattern-v1 (tree/resources): 1 item(s) that doesn't match the required pattern: Screenshot 2026-07-14 at 09.41.22.png
-paths.cross[0].rules.duplicate-files-v1[0]: [VIOLATION] duplicate-files-v1 (tree/inbox, tree/resources): 1 group(s) of identical files spanning 2+ of the given paths: [.../tree/inbox/font-pairing.md, .../tree/resources/typography/font-pairing.md]
-folders.rules.naming-pattern-v1[0]: [VIOLATION] naming-pattern-v1 (tree): 1 item(s) that doesn't match the required pattern: areas/Car Maintenance
+paths."inbox/".rules.empty-v1[0]: [VIOLATION warn] empty-v1 (tree/inbox): 1 empty item(s): untitled.md
+paths."projects/*/".rules.required-content-v1[0]: [VIOLATION warn] required-content-v1 (tree/projects/guitar-lessons): missing required: README.md
+paths."resources/".rules.naming-pattern-v1[0]: [VIOLATION warn] naming-pattern-v1 (tree/resources): 1 item(s) that doesn't match the required pattern: Screenshot 2026-07-14 at 09.41.22.png
+paths.cross[0].rules.duplicate-files-v1[0]: [VIOLATION warn] duplicate-files-v1 (tree/inbox, tree/resources): 1 group(s) of identical files spanning 2+ of the given paths: [.../tree/inbox/font-pairing.md, .../tree/resources/typography/font-pairing.md]
+folders.rules.naming-pattern-v1[0]: [VIOLATION warn] naming-pattern-v1 (tree): 1 item(s) that doesn't match the required pattern: areas/Car Maintenance
 
 Summary
          ok  6
@@ -212,7 +212,7 @@ find tree/projects/website-redesign -exec touch -d '200 days ago' {} +
 
 ```console
 $ fs-org-run fs-org-std.toml
-paths."projects/".rules.staleness-v1[0]: [VIOLATION] staleness-v1 (tree/projects): 1 item(s) violating 'stale' threshold of 90d: website-redesign (hasn't been touched in 200d)
+paths."projects/".rules.staleness-v1[0]: [VIOLATION warn] staleness-v1 (tree/projects): 1 item(s) violating 'stale' threshold of 90d: website-redesign (hasn't been touched in 200d)
 ```
 
 ```console

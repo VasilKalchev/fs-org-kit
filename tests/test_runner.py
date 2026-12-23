@@ -5,6 +5,7 @@ Run with: python -m pytest tests/test_runner.py -v
 """
 
 import dataclasses
+import json
 import os
 import tempfile
 import time
@@ -751,6 +752,72 @@ class TestScriptOutputShape:
         result = self._invoke(tmp_path, catalog, body)
         assert result.status == "violation"
         assert result.message == "日本 ü"
+
+
+class TestSeverity:
+    """A rule's manifest severity decides how loud its findings are."""
+
+    def _run(self, tmp_path, monkeypatch, capsys, severity, payload, *flags):
+        """main() against a one-rule standard whose rules.own/ rule always
+        prints `payload` (or exits nonzero, for None)."""
+        rule_dir = tmp_path / "rules.own" / "loud-v1"
+        rule_dir.mkdir(parents=True)
+        (rule_dir / "loud-v1.toml").write_text(
+            f'version = "1.0"\npurpose = "p"\nseverity = "{severity}"\n[params]\nnames = []\n'
+        )
+        body = "raise SystemExit(3)" if payload is None else f"print({json.dumps(json.dumps(payload))})"
+        (rule_dir / "loud-v1-check.py").write_text(body)
+        (rule_dir / "loud-v1-fix.py").write_text(body)
+        std_path = tmp_path / "fs-org-std.toml"
+        std_path.write_text(
+            f"root = '{tmp_path}'\n\n{minimal_meta()}\n[paths]\n[folders]\n"
+            '[[folders.rules.loud-v1]]\nreason = "r"\n[enums]\n'
+        )
+        monkeypatch.setattr("fs_org_kit.runner.should_color", lambda no_color: not no_color)
+        exit_code = main([str(std_path), *flags])
+        return exit_code, capsys.readouterr().out
+
+    @pytest.mark.parametrize("severity, code", [("info", "36"), ("warn", "33"), ("error", "31")])
+    @pytest.mark.parametrize("status, flags", [("violation", ()), ("unfixable", ("--fix",))])
+    def test_finding_is_labelled_and_coloured_by_severity(
+        self, tmp_path, monkeypatch, capsys, severity, code, status, flags
+    ):
+        exit_code, out = self._run(
+            tmp_path, monkeypatch, capsys, severity, {"status": status, "message": "m"}, *flags
+        )
+        assert f"[\033[{code}m{status.upper()} {severity}\033[0m] loud-v1" in out
+        assert "silenced" not in out
+        assert exit_code == 1    # how loud it is doesn't change whether it fails
+
+    def test_label_survives_without_colour(self, tmp_path, monkeypatch, capsys):
+        _, out = self._run(
+            tmp_path, monkeypatch, capsys, "info", {"status": "violation", "message": "m"}, "--no-color"
+        )
+        assert "[VIOLATION info] loud-v1" in out
+
+    @pytest.mark.parametrize("status, flags", [("violation", ()), ("unfixable", ("--fix",))])
+    def test_none_silences_a_finding(self, tmp_path, monkeypatch, capsys, status, flags):
+        """No line and no failure, but still counted: exit 1 with nothing
+        printed would be a failure nobody could trace."""
+        exit_code, out = self._run(
+            tmp_path, monkeypatch, capsys, "none", {"status": status, "message": "m"}, "--no-color", *flags
+        )
+        assert "loud-v1" not in out
+        assert " silenced  1" in out
+        assert exit_code == 0
+
+    def test_none_does_not_silence_a_fix(self, tmp_path, monkeypatch, capsys):
+        """A fixer changed something on disk; that's never kept quiet."""
+        exit_code, out = self._run(
+            tmp_path, monkeypatch, capsys, "none", {"status": "fixed", "message": "m"}, "--fix", "--no-color"
+        )
+        assert "[FIXED] loud-v1" in out
+        assert exit_code == 0
+
+    def test_none_does_not_silence_a_broken_script(self, tmp_path, monkeypatch, capsys):
+        exit_code, out = self._run(tmp_path, monkeypatch, capsys, "none", None, "--no-color")
+        assert "[BROKEN] loud-v1" in out
+        assert exit_code == 1
 
 
 if __name__ == "__main__":

@@ -24,18 +24,6 @@ or `doc.py` flags) to:
 - optional per-entry link to the actual folder on disk - for the
   Obsidian variant, `[folder-display-name](file:////home/user-name/folder)`
 
-### `severity`-aware reporting
-
-`severity` is enum-checked at discovery time but never leaves
-`RuleEntry` — the runner's report tracks only protocol *status*
-(`ok` / `violation` / `fixed` / `unfixable` / `broken` / `skipped`), so
-an `info`-severity and an `error`-severity violation print identically.
-Needs: `RunResult` (or `_print_result`/`summarize` in `runner.py`) to
-carry the attached rule's `severity` through and use it for
-label/color, and a decision on whether `none`-severity should suppress
-the line entirely (per its stated meaning: "deliberately silenced -
-never reported, regardless of any default") or just skip coloring.
-
 ---
 
 ## Someday
