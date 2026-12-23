@@ -19,9 +19,11 @@ column and pinned with `textLength`), so the image looks the same
 whichever monospace font the reader's browser picks.
 
 Styles map to the ANSI colours the tools actually emit - `yellow` is
-`\\033[33m` (violation), `green` is `\\033[32m` (fixed), `dim` is
-`\\033[2m` (skipped). Anything else is default foreground. This is the
-same table as fs_org_kit/runner.py's `_COLOR`, kept in sync by hand.
+`\\033[33m` (violation, warn), `red` is `\\033[31m` (broken, error),
+`cyan` is `\\033[36m` (info), `green` is `\\033[32m` (fixed), `dim` is
+`\\033[2m` (skipped). Anything else is default foreground. These are
+fs_org_kit/runner.py's `_COLOR` and `_SEVERITY_COLOR`, kept in sync by
+hand.
 
 The window is drawn as KDE's Breeze decoration - centred title, chevron
 buttons on the right - over Konsole's Breeze colour scheme.
@@ -58,9 +60,10 @@ CHROME = {
 PALETTE = {
     "fg": "#eff0f1",       # Breeze foreground
     "dim": "#7f8c8d",      # \033[2m - skipped
-    "yellow": "#f67400",   # \033[33m - violation
+    "yellow": "#f67400",   # \033[33m - violation, severity warn
     "green": "#27ae60",    # \033[32m - fixed
-    "red": "#da4453",      # \033[31m - unfixable / broken
+    "red": "#da4453",      # \033[31m - unfixable / broken, severity error
+    "cyan": "#1abc9c",     # \033[36m - severity info
     "accent": "#3daee9",   # Breeze blue, for the command itself
 }
 
@@ -164,9 +167,9 @@ def plain(text):
     return [(text, "fg")]
 
 
-# fs_org_kit/runner.py's _COLOR, by SGR code instead of by status name -
+# fs_org_kit/runner.py's colours, by SGR code instead of by name -
 # "0" is its "reset", mapped back to the default foreground here.
-ANSI_STYLE = {"33": "yellow", "31": "red", "32": "green", "2": "dim", "0": "fg"}
+ANSI_STYLE = {"33": "yellow", "31": "red", "32": "green", "36": "cyan", "2": "dim", "0": "fg"}
 ANSI_RE = re.compile(r"\033\[(\d+)m")
 
 
@@ -210,18 +213,18 @@ SESSIONS = {
     "fs-org-run": ("run.svg", [
         prompt("fs-org-run fs-org-std.toml"),
         [],
-        status('paths."inbox/".rules.empty-v1[0]:', "VIOLATION", "yellow",
+        status('paths."inbox/".rules.empty-v1[0]:', "VIOLATION warn", "yellow",
                "empty-v1 (tree/inbox): 1 empty item(s): untitled.md"),
-        status('paths."projects/*/".rules.required-content-v1[0]:', "VIOLATION", "yellow",
+        status('paths."projects/*/".rules.required-content-v1[0]:', "VIOLATION warn", "yellow",
                "required-content-v1 (tree/projects/guitar-lessons): missing required: README.md"),
-        status('paths."resources/".rules.naming-pattern-v1[0]:', "VIOLATION", "yellow",
+        status('paths."resources/".rules.naming-pattern-v1[0]:', "VIOLATION warn", "yellow",
                "naming-pattern-v1 (tree/resources): 1 item(s) that doesn't match the "
                "required pattern: Screenshot 2026-07-14 at 09.41.22.png"),
-        status("paths.cross[0].rules.duplicate-files-v1[0]:", "VIOLATION", "yellow",
+        status("paths.cross[0].rules.duplicate-files-v1[0]:", "VIOLATION warn", "yellow",
                "duplicate-files-v1 (tree/inbox, tree/resources): 1 group(s) of identical "
                "files spanning 2+ of the given paths: [.../tree/inbox/font-pairing.md, "
                ".../tree/resources/typography/font-pairing.md]"),
-        status("folders.rules.naming-pattern-v1[0]:", "VIOLATION", "yellow",
+        status("folders.rules.naming-pattern-v1[0]:", "VIOLATION warn", "yellow",
                "naming-pattern-v1 (tree): 1 item(s) that doesn't match the required "
                "pattern: areas/Car Maintenance"),
         [],

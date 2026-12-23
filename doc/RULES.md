@@ -137,10 +137,11 @@ Both vocabularies are closed and live in `fs_org_kit/discovery.py`
 fields a manifest may carry. A field outside that set is a typo doing
 nothing, and discovery says so rather than ignoring it.
 
-`severity` is checked but not yet acted on: the runner reports every
-violation the same way whatever its rule's severity, `none` included.
-The meanings above are what each value is for; making the report honor
-them is in [BACKLOG.md](BACKLOG.md).
+The runner labels and colours a `violation` or `unfixable` by its rule's
+severity: `[VIOLATION warn]`. Severity doesn't change the exit code, with
+one exception: under `none` the result is `silenced`, which prints no
+line, doesn't fail the run, and shows only as a count in the summary. A
+`none` rule's `fixed` and `broken` are still reported.
 
 ### `protocol_version` vs `version`
 

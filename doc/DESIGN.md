@@ -274,6 +274,12 @@ Absence alone isn't enough to justify skipping, though - "a fixer moved this" an
 
 The alternative was re-expanding glob keys after each `fixed` result. That fixes more - the moved folder would also get checked at its new location in the same pass - but makes the invocation list mutate mid-run, and raises ordering questions (does a re-expansion that produces new targets re-run rules already run?) that a plain existence check doesn't. The moved folder is simply checked on the next run.
 
+### `silenced` - severity is presentation, except `none`
+
+A rule's `severity` changes how a finding looks, not whether the run fails: exit 1 means "the tree doesn't match the standard", and an `info` mismatch is still one. `none` is the exception, because its findings get no report line, and a run that fails without saying why can't be acted on. So the runner turns them into `silenced`: like `skipped`, a status no script can return.
+
+`silenced` still shows as a count in the summary, so a silenced rule can't be mistaken for a passing one. `fixed` and `broken` are never silenced: one says the disk changed, the other that the rule itself needs attention.
+
 ### Scripts run inside an audit-hook harness
 
 Rule scripts run under `sys.addaudithook` (`fs_org_kit/sandbox.py`), which blocks network access, starting other processes, native/ctypes calls, and writes outside what the invocation is entitled to touch. `--no-sandbox` turns it off.
@@ -302,7 +308,7 @@ The runner's first step is to reuse the validator. If validation fails, the runn
 
 ### Exit codes are meaningful
 
-- **0** - Everything ran and produced no violations (or there was nothing to run); `skipped` invocations don't change this
+- **0** - Everything ran and produced no violations (or there was nothing to run); `skipped` and `silenced` invocations don't change this
 - **1** - At least one rule returned `violation`, `unfixable`, or `broken`
 - **2** - The standard itself is invalid (unreadable TOML, validation errors, etc.)
 

@@ -154,7 +154,7 @@ what did or didn't happen on disk.
 - **Script semantics preserved**: argv reaches the script, exit codes propagate, stdout stays exactly one JSON line, an uncaught error still reports on stderr, and a sibling module beside the script is importable - `runpy.run_path` doesn't put the script's directory on `sys.path` the way direct execution does, and `staleness-v1` broke on precisely that
 - **Edges**: `sys.exit("message")` keeps its message on stderr, a filesystem anchor (`/`, `C:\`) as a writable entry covers everything beneath it, and a `sqlite3.connect` outside the policy is blocked even though it never raises an `open` event
 
-### Runner tests (42 tests, `tests/test_runner.py`)
+### Runner tests (53 tests, `tests/test_runner.py`)
 
 - **Active target resolution**: an existing path is active; one that isn't on disk is silently skipped, since whether a location should exist is a rule's question
 - **Pattern keys**: a pattern key expands to every real match, sharing the same catalog key; zero matches is skipped exactly like a literal path that isn't there; a real match already claimed by its own explicit literal entry is excluded from the pattern's own expansion (no double invocation), and a pattern whose every match is claimed that way contributes nothing of its own
@@ -166,6 +166,7 @@ what did or didn't happen on disk.
 - **Cache-dir wiring**: a rule declaring `uses_cache` is handed `--cache-dir` and really writes into `<root>/rules/<rule-id>/`; a rule that doesn't declare it never receives the flag (which is what keeps the change additive - every existing rule's argparse would reject an unknown flag) and causes no cache root to be created at all; an unusable cache location still produces the correct verdict
 - **Full integration through `main()`**: clean run exits 0, a violation exits 1, a cataloged path that isn't on disk exits 0, an invalid standard exits 2, a fixer that archives a folder leaves the per-folder check already planned against its old location reporting `skipped` rather than `broken` and the run still exiting 0, the core PARA scenario end-to-end - moving a real folder on disk between two inheritance-linked locations needs zero standard edits and the run stays clean before and after, and a relative `root` resolves against the standard file's own directory rather than the process's current working directory
 - **Script output shape**: stdout that is valid JSON but not an object is `broken`, not a crash of the whole run, and a non-ASCII message survives the pipe because the child's stdio is UTF-8 on every platform
+- **Severity**: a `violation` or `unfixable` is labelled and coloured by its rule's severity and still exits 1; under `none` it is silenced (no line, exit 0, counted in the summary), while `fixed` and `broken` are reported regardless
 
 ### Doc generator tests (28 tests, `tests/test_doc.py`)
 

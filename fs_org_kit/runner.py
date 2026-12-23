@@ -95,9 +95,15 @@ doesn't affect the exit code. Its target isn't re-checked in that pass:
 the plan was fixed before the move, so wherever the folder landed was
 expanded before it arrived. Run again for the settled state.
 
+A finding (`violation` or `unfixable`) is labelled and coloured by its
+rule's manifest `severity`. From a `severity = "none"` rule it becomes
+`silenced`, the runner's other own status: no report line and no effect
+on the exit code, only a count in the summary. `fixed` and `broken` are
+always reported.
+
 Exit codes:
-    0  every invocation came back ok, fixed, or skipped (or there was nothing to run)
-    1  at least one violation, unfixable, or broken invocation
+    0  every invocation came back ok, fixed, skipped, or silenced (or there was nothing to run)
+    1  at least one violation, unfixable, or broken invocation, whatever its severity
     2  the standard could not be read, or had structural validation errors
 """
 
@@ -133,9 +139,22 @@ _COLOR = {
     "broken": "\033[31m",
     "fixed": "\033[32m",
     "skipped": "\033[2m",
+    "silenced": "\033[2m",
     "reset": "\033[0m",
     "dim": "\033[2m",
 }
+
+# A finding's report line is coloured by severity instead of by status.
+# "none" has no entry: its findings are silenced before they get a line.
+_SEVERITY_COLOR = {
+    "info": "\033[36m",
+    "warn": "\033[33m",
+    "error": "\033[31m",
+}
+
+# Statuses that say something is wrong with the tree, as opposed to with
+# the rule (`broken`) or the plan (`skipped`). Severity applies to these.
+_FINDINGS = frozenset({"violation", "unfixable"})
 
 
 # ---------------------------------------------------------------------
@@ -186,7 +205,7 @@ class Invocation:
 @dataclass
 class RunResult:
     invocation: Invocation
-    status: str      # "ok" | "violation" | "fixed" | "unfixable" | "broken" | "skipped"
+    status: str      # "ok" | "violation" | "fixed" | "unfixable" | "broken" | "skipped" | "silenced"
     message: str = ""
 
 
@@ -520,9 +539,12 @@ def run_invocation(
     if stale is not None:
         return RunResult(invocation, "skipped", stale)
     entry = invocation.entry
-    if fix_requested and entry.has_fixer:
-        return invoke_script(entry.fix_script, invocation, is_fix=True, timeout=timeout, sandboxed=sandboxed)
-    return invoke_script(entry.check_script, invocation, is_fix=False, timeout=timeout, sandboxed=sandboxed)
+    is_fix = fix_requested and entry.has_fixer
+    script = entry.fix_script if is_fix else entry.check_script
+    result = invoke_script(script, invocation, is_fix=is_fix, timeout=timeout, sandboxed=sandboxed)
+    if entry.severity == "none" and result.status in _FINDINGS:
+        result.status = "silenced"
+    return result
 
 
 # ---------------------------------------------------------------------
@@ -531,9 +553,13 @@ def run_invocation(
 
 def _format_result(result: RunResult, standard_dir: Path, color: bool) -> str:
     tag = result.status.upper()
+    c = _COLOR.get(result.status)
+    if result.status in _FINDINGS:
+        severity = result.invocation.entry.severity
+        tag = f"{tag} {severity}"
+        c = _SEVERITY_COLOR.get(severity, c)
     target = result.invocation.target_display(standard_dir)
-    if color and result.status in _COLOR:
-        c = _COLOR[result.status]
+    if color and c:
         tag = f"{c}{tag}{_COLOR['reset']}"
     line = f"{result.invocation.location}: [{tag}] {result.invocation.rule_id} ({target})"
     if result.message:
@@ -542,13 +568,14 @@ def _format_result(result: RunResult, standard_dir: Path, color: bool) -> str:
 
 
 def _print_summary(results: list[RunResult], color: bool) -> None:
-    counts = {"ok": 0, "violation": 0, "fixed": 0, "unfixable": 0, "broken": 0, "skipped": 0}
+    counts = {"ok": 0, "violation": 0, "fixed": 0, "unfixable": 0, "broken": 0, "skipped": 0, "silenced": 0}
     for r in results:
         counts[r.status] = counts.get(r.status, 0) + 1
 
     print("Summary")
-    for status in ("ok", "violation", "fixed", "unfixable", "broken", "skipped"):
-        n = counts[status]
+    for status, n in counts.items():
+        if status == "silenced" and not n:
+            continue  # rare enough that a permanent zero row is noise
         label = status.rjust(9)
         if color and status in _COLOR and n:
             print(f"  {_COLOR[status]}{label}{_COLOR['reset']}  {n}")
@@ -617,7 +644,7 @@ def main(argv: list[str] | None = None) -> int:
     for inv in invocations:
         result = run_invocation(inv, args.fix, timeout=args.timeout, sandboxed=not args.no_sandbox)
         results.append(result)
-        if result.status != "ok":
+        if result.status not in ("ok", "silenced"):
             print(_format_result(result, standard_dir, color), flush=True)
 
     print()
