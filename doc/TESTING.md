@@ -168,7 +168,7 @@ what did or didn't happen on disk.
 - **Script output shape**: stdout that is valid JSON but not an object is `broken`, not a crash of the whole run, and a non-ASCII message survives the pipe because the child's stdio is UTF-8 on every platform
 - **Severity**: a `violation` or `unfixable` is labelled and coloured by its rule's severity and still exits 1; under `none` it is silenced (no line, exit 0, counted in the summary), while `fixed` and `broken` are reported regardless
 
-### Doc generator tests (28 tests, `tests/test_doc.py`)
+### Doc generator tests (37 tests, `tests/test_doc.py`)
 
 A minimal, unconfigurable baseline by design - no section/diagram filtering,
 no grouping index, no rule-catalog detail table, nothing per-field marked
@@ -182,6 +182,7 @@ is the clean state configurability gets built up from later.
 - **Rendering**: an inherited field shows its resolved value; the rules section lists every attachment site; a list-valued field becomes bullets rather than reaching the table as a Python repr, a string-valued one becomes a table row, one holding only empty placeholders is omitted, an undeclared field is never rendered at all, and a grouping value links to the enums section
 - **Rule purpose**: shown in path, cross-path and reserved-folder tables and under the rule's heading, escaped for a table cell; a manifest without one renders a blank cell and no stray line
 - **Tags**: a namespace renders its description and a row per value, cardinality is stated either way, several namespaces each get their own table, and an empty `[tags]` emits no section
+- **`--for`**: a folder's own entry, else its nearest described parent's; the deepest entry wins, a literal key beats a pattern, and a reserved name matches; an undescribed folder exits 1
 - **Output style**: generated Markdown contains no em dashes
 
 ### Bundled rule tests (670 tests, inside `rules/`)

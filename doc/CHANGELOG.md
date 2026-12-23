@@ -11,6 +11,11 @@ Four commands: `fs-org-validate`, `fs-org-run`, `fs-org-doc`,
 
 ## 0.5
 
+### `fs-org-doc --for <folder>`
+
+Prints, as plain text, the entry describing one folder, or its nearest
+described parent. Exits 1 when there is none.
+
 ### Reports honor a rule's `severity`
 
 `fs-org-run` labels and colours each `violation` and `unfixable` by its

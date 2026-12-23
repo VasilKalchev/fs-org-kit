@@ -7,6 +7,7 @@ the standard.
 Usage:
     python -m fs_org_kit.doc path/to/your-file.toml
     python -m fs_org_kit.doc path/to/your-file.toml --output docs/standard.md
+    python -m fs_org_kit.doc path/to/your-file.toml --for .
 
 Documents the RESOLVED standard, not the raw TOML - an inherited
 `purpose` shows up with its actual value. This reuses fs_org_kit.validator
@@ -21,8 +22,12 @@ that don't actually resolve, an inheritance note citing an undefined
 parent. Validation warnings don't block, but go to stderr so they can't
 corrupt piped stdout.
 
+`--for FOLDER` prints, as plain text, only the entry describing FOLDER:
+its own if it has one, else its nearest described parent's.
+
 Exit codes:
     0  generated fine
+    1  --for: no entry describes the folder or any of its parents
     2  the standard is unreadable or has validation errors
 """
 
@@ -37,8 +42,14 @@ from typing import Any
 
 from fs_org_kit.fields import ATTRIBUTES, GROUP, FieldSpec, iter_rule_instances
 from fs_org_kit.inherit import ResolvedEntry
+from fs_org_kit.path_keys import resolve_key
+from fs_org_kit.path_patterns import expand_pattern, is_pattern
 from fs_org_kit.validator import (
-    DEFAULT_RESERVED_PREFIX, StandardLoadError, Validator, add_discovery_args, load_and_validate,
+    DEFAULT_RESERVED_PREFIX,
+    StandardLoadError,
+    Validator,
+    add_discovery_args,
+    load_and_validate,
     use_utf8_output,
 )
 
@@ -71,6 +82,7 @@ from fs_org_kit.validator import (
 # renderer actually does is what makes the links work at all.
 # ---------------------------------------------------------------------
 
+
 def slug_for(title: str) -> str:
     text = title.strip().strip("`")
     text = text.lower()
@@ -92,6 +104,7 @@ def cell(text: object) -> str:
 # Rule attachment reverse index
 # ---------------------------------------------------------------------
 
+
 @dataclass
 class RuleAttachmentSite:
     location_label: str
@@ -107,9 +120,7 @@ def collect_rule_sites(
     sites: dict[str, list[RuleAttachmentSite]] = {}
 
     def add(rule_id: str, label: str, slug: str | None, inst: dict[str, Any]) -> None:
-        sites.setdefault(rule_id, []).append(
-            RuleAttachmentSite(label, slug, inst.get("reason", ""))
-        )
+        sites.setdefault(rule_id, []).append(RuleAttachmentSite(label, slug, inst.get("reason", "")))
 
     def add_raw_table(table: Any, label: str, slug: str | None) -> None:
         for rule_id, instances in iter_rule_instances(table):
@@ -132,7 +143,7 @@ def collect_rule_sites(
     for name, resolved in resolved_folders.items():
         for rule_id, attachments in resolved.rules.items():
             for a in attachments:
-                add(rule_id, f"folders.reserved.\"{name}\"", slug_for(f"`{name}`"), a.instance)
+                add(rule_id, f'folders.reserved."{name}"', slug_for(f"`{name}`"), a.instance)
 
     add_raw_table(data.get("folders", {}).get("rules"), "every folder under root (blanket)", None)
 
@@ -142,6 +153,7 @@ def collect_rule_sites(
 # ---------------------------------------------------------------------
 # Doc builder
 # ---------------------------------------------------------------------
+
 
 class DocBuilder:
     def __init__(self) -> None:
@@ -179,9 +191,8 @@ class DocBuilder:
 # Section renderers
 # ---------------------------------------------------------------------
 
-def render_overview(
-    b: DocBuilder, data: dict[str, Any], resolved_paths: dict, resolved_folders: dict
-) -> None:
+
+def render_overview(b: DocBuilder, data: dict[str, Any], resolved_paths: dict, resolved_folders: dict) -> None:
     b.heading(2, "Overview", slug_for("Overview"))
     meta = data.get("meta", {})
     root = data.get("root", "")
@@ -294,7 +305,10 @@ def _add_path_toc_tree(b: DocBuilder, keys: list[str]) -> None:
 
 
 def render_paths(
-    b: DocBuilder, resolved_paths: dict[str, ResolvedEntry], spec: FieldSpec, purposes: dict[str, str],
+    b: DocBuilder,
+    resolved_paths: dict[str, ResolvedEntry],
+    spec: FieldSpec,
+    purposes: dict[str, str],
 ) -> None:
     if not resolved_paths:
         return
@@ -334,7 +348,10 @@ def render_cross(b: DocBuilder, data: dict[str, Any], purposes: dict[str, str]) 
 
 
 def render_folders(
-    b: DocBuilder, data: dict[str, Any], resolved_folders: dict[str, ResolvedEntry], spec: FieldSpec,
+    b: DocBuilder,
+    data: dict[str, Any],
+    resolved_folders: dict[str, ResolvedEntry],
+    spec: FieldSpec,
     purposes: dict[str, str],
 ) -> None:
     if not resolved_folders:
@@ -352,7 +369,9 @@ def render_folders(
 
 
 def render_rules(
-    b: DocBuilder, sites_by_rule: dict[str, list[RuleAttachmentSite]], purposes: dict[str, str],
+    b: DocBuilder,
+    sites_by_rule: dict[str, list[RuleAttachmentSite]],
+    purposes: dict[str, str],
 ) -> None:
     attached_ids = sorted(sites_by_rule.keys())
     if not attached_ids:
@@ -427,10 +446,7 @@ def render_tags(b: DocBuilder, data: dict[str, Any]) -> None:
     if not isinstance(tags, dict) or not tags:
         return
 
-    namespaces = [
-        (name, declaration) for name, declaration in tags.items()
-        if isinstance(declaration, dict)
-    ]
+    namespaces = [(name, declaration) for name, declaration in tags.items() if isinstance(declaration, dict)]
     if not namespaces:
         return
 
@@ -444,9 +460,7 @@ def render_tags(b: DocBuilder, data: dict[str, Any]) -> None:
             b.line(description)
             b.line()
         b.line(
-            "Multiple values may apply at once."
-            if declaration.get("multi")
-            else "Exactly one value applies at a time."
+            "Multiple values may apply at once." if declaration.get("multi") else "Exactly one value applies at a time."
         )
         b.line()
 
@@ -466,6 +480,7 @@ def render_tags(b: DocBuilder, data: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------
 # Assembly
 # ---------------------------------------------------------------------
+
 
 def generate(data: dict[str, Any], validator: Validator, title: str | None) -> str:
     b = DocBuilder()
@@ -503,8 +518,85 @@ def generate(data: dict[str, Any], validator: Validator, title: str | None) -> s
 
 
 # ---------------------------------------------------------------------
+# One folder's entry (--for)
+# ---------------------------------------------------------------------
+
+
+@dataclass
+class FolderMatch:
+    folder: Path
+    label: str
+    resolved: ResolvedEntry
+    spec: FieldSpec
+
+
+def find_entries(folder: Path, root_dir: Path, validator: Validator) -> list[FolderMatch]:
+    """The entries describing `folder`, or its nearest described parent.
+
+    Matches what the runner would run rules against: a literal key wins
+    over a pattern matching the same folder, and a reserved name counts
+    anywhere below root. A folder can be both a cataloged path and a
+    reserved name, so there can be more than one."""
+    literals: dict[Path, list[str]] = {}
+    for key in validator.resolved_paths:
+        if not is_pattern(key):
+            literals.setdefault(resolve_key(root_dir, key), []).append(key)
+
+    by_folder = dict(literals)
+    for key in validator.resolved_paths:
+        if is_pattern(key):
+            for match in {m.resolve() for m in expand_pattern(root_dir, key)} - literals.keys():
+                by_folder.setdefault(match, []).append(key)
+
+    folder = folder.expanduser().resolve()
+    for candidate in (folder, *folder.parents):
+        found = [
+            FolderMatch(candidate, key, validator.resolved_paths[key], validator.path_fields)
+            for key in by_folder.get(candidate, [])
+        ]
+        reserved = validator.resolved_folders.get(candidate.name)
+        if reserved and root_dir in candidate.parents:
+            label = f"{candidate.name} (reserved name)"
+            found.append(FolderMatch(candidate, label, reserved, validator.folder_fields))
+        if found:
+            return found
+    return []
+
+
+def render_entry_text(match: FolderMatch) -> str:
+    """One entry for reading in a terminal, so no Markdown: tables and
+    links into sections that aren't there would only be noise."""
+    lines = [match.label, f"  {match.folder}", ""]
+
+    def add(label: str, values: list[str]) -> None:
+        # a multi-line TOML string stays under its own label
+        values = [v.strip().replace("\n", "\n      ") for v in values]
+        if len(values) == 1:
+            lines.append(f"  {label}: {values[0]}")
+        elif values:
+            lines.append(f"  {label}:")
+            lines.extend(f"    - {v}" for v in values)
+
+    for name in match.spec.attribute_names:
+        add(_field_label(name), _string_values(match.resolved.attributes.get(name)))
+    for name in match.spec.group_names:
+        values = _string_values(match.resolved.group.get(name))
+        add(_field_label(name), [", ".join(values)] if values else [])
+    add(
+        "Rules",
+        [
+            f"{rule_id}: {a.instance.get('reason', '')}"
+            for rule_id, attachments in sorted(match.resolved.rules.items())
+            for a in attachments
+        ],
+    )
+    return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
@@ -515,28 +607,52 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, default=None, help="write to a file instead of stdout")
     add_discovery_args(parser)
     parser.add_argument("--title", default=None, help="override the document title")
+    parser.add_argument(
+        "--for",
+        dest="folder",
+        type=Path,
+        default=None,
+        metavar="FOLDER",
+        help="print only the entry describing FOLDER, or its nearest described parent, as plain text",
+    )
     args = parser.parse_args(argv)
+    if args.folder and args.title:
+        parser.error("--title has no effect with --for")
     use_utf8_output()
 
     try:
         data, validator, warnings = load_and_validate(
-            args.path, include_external=args.include_external,
-            bundled_rules_dir=args.rules_dir, before="generating docs",
+            args.path,
+            include_external=args.include_external,
+            bundled_rules_dir=args.rules_dir,
+            before="generating docs",
         )
     except StandardLoadError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
 
     if warnings:
-        print(f"note: {len(warnings)} validation warning(s) - docs generated anyway (see the validator for details)", file=sys.stderr)
+        print(
+            f"note: {len(warnings)} validation warning(s) - docs generated anyway (see the validator for details)",
+            file=sys.stderr,
+        )
 
-    markdown = generate(data, validator, args.title)
+    if args.folder:
+        standard_dir = args.path.resolve().parent
+        root_dir = resolve_key(standard_dir, data["root"])
+        matches = find_entries(args.folder, root_dir, validator)
+        if not matches:
+            print(f"no entry describes {args.folder.expanduser().resolve()} or any of its parents", file=sys.stderr)
+            return 1
+        text = "\n".join(render_entry_text(m) for m in matches)
+    else:
+        text = generate(data, validator, args.title)
 
     if args.output:
-        args.output.write_text(markdown, encoding="utf-8")
+        args.output.write_text(text, encoding="utf-8")
         print(f"wrote {args.output}", file=sys.stderr)
     else:
-        sys.stdout.write(markdown)
+        sys.stdout.write(text)
 
     return 0
 
