@@ -47,11 +47,11 @@ python -m fs_org_kit.doc       <standard.toml> [flags]   # or: fs-org-doc
 `ruff check` is configured in `pyproject.toml` and must be clean; CI runs
 it.
 
-Run `ruff format` on every Python file you modify, and on no other file:
-the code is being reformatted gradually, so never run it on the whole
-tree. The pre-commit hook does both for the files in a commit; if it
-reformats one, the commit stops, and you stage the result and commit
-again.
+Run `ruff format` on every Python or Markdown file you modify (in
+Markdown it formats the Python snippets), and on no other file: the code
+is being reformatted gradually, so never run it on the whole tree. The
+pre-commit hook does both for the files in a commit; if it reformats
+one, the commit stops, and you stage the result and commit again.
 
 ### Testing a rule standalone (no standard/validator/runner needed)
 
