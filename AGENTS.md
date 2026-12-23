@@ -26,7 +26,8 @@ elsewhere rather than restated.
 ## Commands
 
 ```bash
-pip install -e ".[dev]"             # install package + pytest + ruff
+pip install -e ".[dev]"             # install package + pytest + ruff + pre-commit
+pre-commit install                   # once per clone: lint and format on commit
 
 pytest                               # run everything: core package + bundled rules
 pytest tests/                        # core package only
@@ -36,6 +37,7 @@ pytest tests/test_runner.py::TestMainIntegration::test_inheritance_follows_a_rea
 pytest -k "scope_mismatch"           # single test by name (any file)
 
 ruff check                           # lint; --fix applies the safe fixes
+ruff format <file>                   # format a file you changed
 
 python -m fs_org_kit.validator <standard.toml> [flags]   # or: fs-org-validate
 python -m fs_org_kit.runner    <standard.toml> [--fix]   # or: fs-org-run
@@ -43,8 +45,13 @@ python -m fs_org_kit.doc       <standard.toml> [flags]   # or: fs-org-doc
 ```
 
 `ruff check` is configured in `pyproject.toml` and must be clean; CI runs
-it. There is no formatter: don't run `ruff format`, and don't reflow code
-you aren't changing.
+it.
+
+Run `ruff format` on every Python file you modify, and on no other file:
+the code is being reformatted gradually, so never run it on the whole
+tree. The pre-commit hook does both for the files in a commit; if it
+reformats one, the commit stops, and you stage the result and commit
+again.
 
 ### Testing a rule standalone (no standard/validator/runner needed)
 

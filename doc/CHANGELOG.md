@@ -24,6 +24,9 @@ the report needs to allow for the label.
 `ruff check` is part of the `dev` extra and runs in CI, configured in
 `pyproject.toml`. Fixing its first findings changed no behavior.
 
+A pre-commit hook (`pre-commit install`) lints and formats the files in a
+commit. The rest of the code keeps its layout until it is next modified.
+
 ### Generated docs say what each rule does
 
 `fs-org-doc` renders each rule's manifest `purpose`: as a column beside
