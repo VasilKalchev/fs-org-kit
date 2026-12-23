@@ -11,7 +11,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0", "ruff>=0.17"]
+dev = ["pytest>=7.0", "ruff>=0.17", "pre-commit>=3.2"]
 
 [project.scripts]
 fs-org-validate = "fs_org_kit.validator:main"
@@ -30,8 +30,13 @@ include = ["fs_org_kit*"]
     "fs-org-std.template.toml",
 ]
 
+[tool.ruff]
+line-length = 120
+extend-exclude = ["*.md"]  # ruff formats Python snippets in Markdown too
+
 [tool.ruff.lint]
-# Linting only: layout rules (line length, import order) are left out.
+# Layout rules (line length, import order) are left out: `ruff check` covers
+# the whole tree, and most of it hasn't been through the formatter yet.
 select = ["E4", "E7", "E9", "F", "W", "UP", "B"]
 ignore = [
     "UP042",  # str + Enum -> StrEnum changes what str() returns

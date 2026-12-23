@@ -1,0 +1,8 @@
+# Runs on the files in a commit only, so the code moves to the formatter's
+# layout one touched file at a time.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+      - id: ruff-format
