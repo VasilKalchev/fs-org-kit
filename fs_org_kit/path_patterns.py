@@ -93,7 +93,7 @@ def patterns_may_overlap(key_a: str, key_b: str) -> bool:
     # `**` means segments past it could shift by any amount, so only the
     # fixed prefix before it is compared - zip() stops at the shorter
     # prefix, which is the correct, conservative thing to do here
-    for a, b in zip(prefix_a, prefix_b):
+    for a, b in zip(prefix_a, prefix_b, strict=False):
         if a == b:
             continue
         if _segment_is_wildcard(a) or _segment_is_wildcard(b):

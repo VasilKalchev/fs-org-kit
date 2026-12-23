@@ -159,7 +159,7 @@ def build_matchers(raw: object) -> list:
             try:
                 pattern = re.compile(item["name"])
             except (re.error, TypeError) as e:
-                raise BadParams(f"match[{i}].name is not a valid regex: {e}")
+                raise BadParams(f"match[{i}].name is not a valid regex: {e}") from e
 
         for key in ("contains", "contains_any"):
             if key in item and (not isinstance(item[key], list) or not all(isinstance(g, str) for g in item[key])):
@@ -188,7 +188,7 @@ def read_settings(raw_params: str, path: str) -> Settings:
     try:
         params = json.loads(raw_params)
     except json.JSONDecodeError as e:
-        raise BadParams(f"--params is not valid JSON: {e}")
+        raise BadParams(f"--params is not valid JSON: {e}") from e
 
     root = Path(path)
     if not root.is_dir():

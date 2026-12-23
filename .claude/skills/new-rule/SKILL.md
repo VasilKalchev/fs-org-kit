@@ -94,6 +94,7 @@ pytest rules/<name>-v1/ -v
   not here
 
 ```bash
+ruff check                        # lint
 pytest                            # everything
 pytest tests/test_docs_current.py # counts, inventories, links
 ```

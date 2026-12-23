@@ -11,7 +11,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0"]
+dev = ["pytest>=7.0", "ruff>=0.17"]
 
 [project.scripts]
 fs-org-validate = "fs_org_kit.validator:main"
@@ -28,4 +28,11 @@ include = ["fs_org_kit*"]
     "rules/**/*.toml",
     "rules/**/*.py",
     "fs-org-std.template.toml",
+]
+
+[tool.ruff.lint]
+# Linting only: layout rules (line length, import order) are left out.
+select = ["E4", "E7", "E9", "F", "W", "UP", "B"]
+ignore = [
+    "UP042",  # str + Enum -> StrEnum changes what str() returns
 ]

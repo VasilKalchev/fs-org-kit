@@ -9,6 +9,7 @@ venv/
 
 # Tooling
 .pytest_cache/
+.ruff_cache/
 
 # Editor swap/backup files
 *.swp

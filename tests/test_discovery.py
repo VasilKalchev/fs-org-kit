@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from fs_org_kit.discovery import DiscoveryIssue, IssueLevel, Tier, discover_rules
+from fs_org_kit.discovery import IssueLevel, Tier, discover_rules
 
 
 class TestDiscoveryBaseline:

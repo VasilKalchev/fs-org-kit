@@ -19,6 +19,11 @@ rule's manifest `severity` (`[VIOLATION warn]`). A finding from a
 line, no effect on the exit code. Anything parsing `[VIOLATION]` out of
 the report needs to allow for the label.
 
+### Linting with ruff
+
+`ruff check` is part of the `dev` extra and runs in CI, configured in
+`pyproject.toml`. Fixing its first findings changed no behavior.
+
 ### Generated docs say what each rule does
 
 `fs-org-doc` renders each rule's manifest `purpose`: as a column beside

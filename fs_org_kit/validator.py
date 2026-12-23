@@ -77,7 +77,7 @@ import os
 import re
 import sys
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -176,24 +176,24 @@ def load_standard(path: Path) -> tuple[str, dict[str, Any]]:
     and error-report the same file the same way."""
     try:
         raw_text = path.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        raise StandardLoadError(f"{path} not found")
+    except FileNotFoundError as e:
+        raise StandardLoadError(f"{path} not found") from e
     except UnicodeDecodeError as e:
-        raise StandardLoadError(f"{path} is not UTF-8 text: {e}")
+        raise StandardLoadError(f"{path} is not UTF-8 text: {e}") from e
     except OSError as e:
-        raise StandardLoadError(f"{path} could not be read: {e.strerror or e}")
+        raise StandardLoadError(f"{path} could not be read: {e.strerror or e}") from e
 
     try:
         data = tomllib.loads(raw_text)
     except tomllib.TOMLDecodeError as e:
-        raise StandardLoadError(f"{path} is not valid TOML: {e}")
+        raise StandardLoadError(f"{path} is not valid TOML: {e}") from e
 
     return raw_text, data
 
 
 def build_validator(
     path: Path, raw_text: str, data: dict[str, Any], *, include_external: bool, bundled_rules_dir: Path | None
-) -> "Validator":
+) -> Validator:
     header_occurrences, key_lines = _index_source(raw_text)
     standard_dir = path.resolve().parent
     return Validator(
@@ -204,7 +204,7 @@ def build_validator(
 
 def load_and_validate(
     path: Path, *, include_external: bool, bundled_rules_dir: Path | None, before: str
-) -> tuple[dict[str, Any], "Validator", list["Issue"]]:
+) -> tuple[dict[str, Any], Validator, list[Issue]]:
     """Load a standard and validate it, for the two tools that refuse to
     act on one that doesn't validate. Raises StandardLoadError - message
     ready for stderr, caller exits 2 - if it can't be read, can't be
