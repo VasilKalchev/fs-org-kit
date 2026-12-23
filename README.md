@@ -75,6 +75,13 @@ is exactly the document everybody stops updating.
 `projects/*/` above is a glob: one entry covering every project folder
 you have now and every one you add later.
 
+To read one entry without leaving the folder it describes, use
+`--for`. It falls back to the nearest parent that has an entry:
+
+```bash
+fs-org-doc ~/my-standard/fs-org-std.toml --for .
+```
+
 ### 2. You attach rules. It runs them.
 
 A rule is a small script that checks one specific thing - a naming
@@ -320,7 +327,7 @@ Installed by `pip install -e .`, or run any of them as
 |---|---|
 | `fs-org-validate` | checks a standard against the grammar and its own lint rules. Reads no filesystem |
 | `fs-org-run` | runs every attached rule against the real tree; `--fix` invokes fixers where they exist |
-| `fs-org-doc` | generates Markdown documentation from the standard |
+| `fs-org-doc` | generates Markdown documentation from the standard; `--for <folder>` prints one folder's entry |
 | `fs-org-cache` | lists and clears the on-disk cache a few rules keep between runs |
 
 The file being checked can be named anything - nothing in the tooling
