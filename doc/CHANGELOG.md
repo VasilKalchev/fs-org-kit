@@ -25,7 +25,8 @@ the report needs to allow for the label.
 `pyproject.toml`. Fixing its first findings changed no behavior.
 
 A pre-commit hook (`pre-commit install`) lints and formats the files in a
-commit. The rest of the code keeps its layout until it is next modified.
+commit, Python snippets in Markdown included. The rest of the code keeps
+its layout until it is next modified.
 
 ### Generated docs say what each rule does
 

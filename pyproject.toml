@@ -32,7 +32,6 @@ include = ["fs_org_kit*"]
 
 [tool.ruff]
 line-length = 120
-extend-exclude = ["*.md"]  # ruff formats Python snippets in Markdown too
 
 [tool.ruff.lint]
 # Layout rules (line length, import order) are left out: `ruff check` covers
