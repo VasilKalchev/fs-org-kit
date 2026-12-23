@@ -1,20 +1,17 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## What this is
 
-fs-org-kit is a tool that makes a standard for how your files should be
-organized machine-enforceable. Users write a `fs-org-std.toml` describing how a
+fs-org-kit is a tool for creating, using and enforcing a user standard for their filesystem.
+Users write a `fs-org-std.toml` describing how a
 directory tree should be organized (paths, their purpose/lifecycle, and
 which rules apply to them); a validator, runner, and doc generator then
-check/fix/document that standard against the real filesystem. For what
-changed and when, see doc/CHANGELOG.md.
+check/fix/document that standard against the real filesystem.
 
 Read doc/DESIGN.md before making architectural changes — it records *why*
 things are structured the way they are (rules-on-disk vs. embedded,
-single discovery pass shared across tools, structural fixability, etc.),
-and repeating a decision already reverted there wastes a cycle.
+single discovery pass shared across tools, structural fixability, etc.).
 
 Design docs, the changelog, the rule-authoring guide, the validator
 spec, the versioning reference, and the backlog all live under `doc/`
@@ -44,6 +41,7 @@ python -m fs_org_kit.doc       <standard.toml> [flags]   # or: fs-org-doc
 ```
 
 There is no build/lint step beyond pytest — no separate linter/formatter is configured in this repo.
+
 
 ### Testing a rule standalone (no standard/validator/runner needed)
 

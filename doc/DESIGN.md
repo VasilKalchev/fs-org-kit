@@ -155,10 +155,10 @@ fs-org-kit/
   examples/para/                   a runnable standard over a toy tree
   doc/                             design docs, changelog, guides
   README.md
-  CLAUDE.md
+  AGENTS.md
 ```
 
-Only `README.md` and `CLAUDE.md` sit at the root; everything else that is prose lives under `doc/`.
+Only `README.md` and `AGENTS.md` sit at the root; everything else that is prose lives under `doc/`.
 
 Console entry points are declared in `pyproject.toml` (`fs-org-validate`, `fs-org-run`, `fs-org-doc`, `fs-org-cache`); each module keeps a `main()` so `python -m fs_org_kit.validator` works identically without installing.
 
