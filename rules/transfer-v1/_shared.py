@@ -83,7 +83,7 @@ def read_settings(raw_params: str, paths: list[str]) -> Settings:
     try:
         params = json.loads(raw_params)
     except json.JSONDecodeError as e:
-        raise BadParams(f"--params is not valid JSON: {e}")
+        raise BadParams(f"--params is not valid JSON: {e}") from e
 
     if len(paths) != 2:
         raise BadParams(f"transfer-v1 is a cross-scope rule and needs exactly 2 paths, got {len(paths)}")
@@ -114,12 +114,12 @@ def read_settings(raw_params: str, paths: list[str]) -> Settings:
     try:
         min_age_seconds = parse_duration(min_age) if min_age else 0
     except ValueError as e:
-        raise BadParams(str(e))
+        raise BadParams(str(e)) from e
 
     try:
         target = resolve_target(target_spec, source)
     except (ValueError, OSError) as e:
-        raise BadParams(f"target {target_spec!r} could not be resolved: {e}")
+        raise BadParams(f"target {target_spec!r} could not be resolved: {e}") from e
 
     if target == source:
         raise BadParams(f"source and target resolve to the same path ({source})")

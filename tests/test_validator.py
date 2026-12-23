@@ -5,7 +5,6 @@ Run with: python -m pytest tests/test_validator.py -v
 Or simply: python -m pytest tests/
 """
 
-import tempfile
 from pathlib import Path
 
 import pytest

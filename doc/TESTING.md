@@ -275,7 +275,8 @@ To integrate into CI (GitHub Actions, GitLab CI, etc.):
 
 ```bash
 pip install -e ".[dev]"
+ruff check
 pytest
 ```
 
-Exit code is 0 if all tests pass, 1 if any fail.
+Each exits 0 when clean and 1 on any lint finding or failed test.

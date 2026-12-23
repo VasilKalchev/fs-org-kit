@@ -5,7 +5,6 @@ Run with: python -m pytest tests/test_path_patterns.py -v
 Or simply: python -m pytest tests/
 """
 
-from pathlib import Path
 
 from fs_org_kit.path_patterns import expand_pattern, is_pattern, patterns_may_overlap
 

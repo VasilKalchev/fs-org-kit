@@ -38,7 +38,8 @@ class TestSharedMode:
 
     def test_ok_when_complete(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
-        a.mkdir(); b.mkdir()
+        a.mkdir()
+        b.mkdir()
         (a / "x.flac").touch()
         (b / "x.opus").touch()
         result = run(CHECK_SCRIPT, {"mode": "shared", "extensions": ["flac", "opus"]}, a, b)
@@ -46,7 +47,8 @@ class TestSharedMode:
 
     def test_violation_when_incomplete(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
-        a.mkdir(); b.mkdir()
+        a.mkdir()
+        b.mkdir()
         (a / "x.flac").touch()
         (a / "y.flac").touch()
         (b / "x.opus").touch()
@@ -60,7 +62,8 @@ class TestExclusiveMode:
 
     def test_ok_when_disjoint(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
-        a.mkdir(); b.mkdir()
+        a.mkdir()
+        b.mkdir()
         (a / "raw1.cr2").touch()
         (b / "done1.jpg").touch()
         result = run(CHECK_SCRIPT, {"mode": "exclusive"}, a, b)
@@ -68,7 +71,8 @@ class TestExclusiveMode:
 
     def test_violation_when_overlapping(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
-        a.mkdir(); b.mkdir()
+        a.mkdir()
+        b.mkdir()
         (a / "dup.cr2").touch()
         (b / "dup.jpg").touch()
         result = run(CHECK_SCRIPT, {"mode": "exclusive"}, a, b)
@@ -102,7 +106,8 @@ class TestFilters:
 
     def test_exclude_filters_out_matches(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
-        a.mkdir(); b.mkdir()
+        a.mkdir()
+        b.mkdir()
         (a / "cover.jpg").touch()
         (b / "folder.jpg").touch()
         result = run(CHECK_SCRIPT, {"mode": "shared", "exclude": ["*.jpg"]}, a, b)
@@ -113,7 +118,8 @@ class TestValidation:
 
     def test_mode_has_no_default_and_is_required(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
-        a.mkdir(); b.mkdir()
+        a.mkdir()
+        b.mkdir()
         result = run(CHECK_SCRIPT, {}, a, b)
         assert result.returncode != 0
         assert "mode" in result.stderr
@@ -144,21 +150,24 @@ sys.exit(1 if "{fail_on}" in args.stem else 0)
 
     def test_no_violations_is_ok(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
-        a.mkdir(); b.mkdir()
+        a.mkdir()
+        b.mkdir()
         fixer = self._make_fake_script(tmp_path)
         result = run(FIX_SCRIPT, {"mode": "shared", "fixer_script": str(fixer)}, a, b, fix=True)
         assert json.loads(result.stdout)["status"] == "ok"
 
     def test_unconfigured_fixer_script_is_unfixable(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
-        a.mkdir(); b.mkdir()
+        a.mkdir()
+        b.mkdir()
         (a / "x.flac").touch()
         result = run(FIX_SCRIPT, {"mode": "shared"}, a, b, fix=True)
         assert json.loads(result.stdout)["status"] == "unfixable"
 
     def test_all_resolved_is_fixed(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
-        a.mkdir(); b.mkdir()
+        a.mkdir()
+        b.mkdir()
         (a / "x.flac").touch()
         (a / "y.flac").touch()
         fixer = self._make_fake_script(tmp_path)
@@ -167,7 +176,8 @@ sys.exit(1 if "{fail_on}" in args.stem else 0)
 
     def test_partial_failure_is_violation(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
-        a.mkdir(); b.mkdir()
+        a.mkdir()
+        b.mkdir()
         (a / "good.flac").touch()
         (a / "bad.flac").touch()
         fixer = self._make_fake_script(tmp_path, fail_on="bad")
@@ -178,7 +188,8 @@ sys.exit(1 if "{fail_on}" in args.stem else 0)
 
     def test_fixer_receives_present_and_missing_payload(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
-        a.mkdir(); b.mkdir()
+        a.mkdir()
+        b.mkdir()
         (a / "x.flac").touch()
 
         capture_script = tmp_path / "capture.py"

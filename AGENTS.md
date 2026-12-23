@@ -26,7 +26,7 @@ elsewhere rather than restated.
 ## Commands
 
 ```bash
-pip install -e ".[dev]"             # install package + pytest
+pip install -e ".[dev]"             # install package + pytest + ruff
 
 pytest                               # run everything: core package + bundled rules
 pytest tests/                        # core package only
@@ -35,13 +35,16 @@ pytest tests/test_inherit.py -v      # single module
 pytest tests/test_runner.py::TestMainIntegration::test_inheritance_follows_a_real_filesystem_move -v
 pytest -k "scope_mismatch"           # single test by name (any file)
 
+ruff check                           # lint; --fix applies the safe fixes
+
 python -m fs_org_kit.validator <standard.toml> [flags]   # or: fs-org-validate
 python -m fs_org_kit.runner    <standard.toml> [--fix]   # or: fs-org-run
 python -m fs_org_kit.doc       <standard.toml> [flags]   # or: fs-org-doc
 ```
 
-There is no build/lint step beyond pytest — no separate linter/formatter is configured in this repo.
-
+`ruff check` is configured in `pyproject.toml` and must be clean; CI runs
+it. There is no formatter: don't run `ruff format`, and don't reflow code
+you aren't changing.
 
 ### Testing a rule standalone (no standard/validator/runner needed)
 

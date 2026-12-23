@@ -27,7 +27,6 @@ import tomllib
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Optional
 
 from fs_org_kit.sandbox import capabilities_for
 
@@ -46,8 +45,8 @@ class IssueLevel(str, Enum):
 @dataclass(frozen=True)
 class DiscoveryIssue:
     level: IssueLevel
-    tier: Optional[Tier]
-    rule_id: Optional[str]  # directory name, when known
+    tier: Tier | None
+    rule_id: str | None  # directory name, when known
     message: str
 
     def __str__(self) -> str:
@@ -63,7 +62,7 @@ class RuleEntry:
     tier: Tier
     manifest_path: Path
     check_script: Path
-    fix_script: Optional[Path]
+    fix_script: Path | None
     version: str
     purpose: str
     severity: str
@@ -302,7 +301,7 @@ def _load_rule(child: Path, tier: Tier) -> tuple[RuleEntry | None, list[Discover
 
 def discover_rules(
     standard_dir: Path,
-    bundled_rules_dir: Optional[Path] = None,
+    bundled_rules_dir: Path | None = None,
     include_external: bool = False,
 ) -> tuple[dict[str, RuleEntry], list[DiscoveryIssue]]:
     """

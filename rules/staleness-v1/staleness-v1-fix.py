@@ -105,7 +105,7 @@ def main() -> int:
             return 0
 
     resolved, failed = [], []
-    for item, age in violations:
+    for item, _age in violations:
         target = destination / item.name
         if os.path.lexists(target):
             failed.append(f"{item.name} (a '{item.name}' already exists at {destination}, not overwritten)")

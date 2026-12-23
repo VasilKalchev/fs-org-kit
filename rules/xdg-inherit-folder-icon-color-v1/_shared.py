@@ -183,7 +183,7 @@ def read_settings(raw_params: str, path: str) -> Settings:
     try:
         params = json.loads(raw_params)
     except json.JSONDecodeError as e:
-        raise BadParams(f"--params is not valid JSON: {e}")
+        raise BadParams(f"--params is not valid JSON: {e}") from e
 
     root = Path(path)
     if not root.is_dir():
