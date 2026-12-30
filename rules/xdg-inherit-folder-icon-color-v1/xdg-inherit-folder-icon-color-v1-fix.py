@@ -29,7 +29,6 @@ import sys
 from _shared import RECOLOR, SET, UNMANAGED, BadParams, evaluate, fail, read_settings, summarize, write_icon
 
 
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--path", required=True)
@@ -49,11 +48,15 @@ def main() -> int:
         return fail(str(e))
 
     if not settings.parent_color:
-        print(json.dumps({
-            "status": "unfixable",
-            "message": f"no color to inherit - {settings.root} has no icon color set, "
-                       f"and no `color` param was given",
-        }))
+        print(
+            json.dumps(
+                {
+                    "status": "unfixable",
+                    "message": f"no color to inherit - {settings.root} has no icon color set, "
+                    f"and no `color` param was given",
+                }
+            )
+        )
         return 0
 
     findings = evaluate(settings)
@@ -77,10 +80,14 @@ def main() -> int:
             failed.append(f"{rel} ({e})")
 
     if written and not left_alone and not failed:
-        print(json.dumps({
-            "status": "fixed",
-            "message": f"{len(written)} folder(s) recolored to '{settings.parent_color}': {summarize(written)}",
-        }))
+        print(
+            json.dumps(
+                {
+                    "status": "fixed",
+                    "message": f"{len(written)} folder(s) recolored to '{settings.parent_color}': {summarize(written)}",
+                }
+            )
+        )
         return 0
 
     parts = []

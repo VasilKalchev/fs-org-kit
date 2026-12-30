@@ -54,7 +54,6 @@ def write(path: Path, content: str):
 
 
 class TestSingleScope:
-
     def test_no_duplicates_is_ok(self, tmp_path, cache):
         write(tmp_path / "a.txt", "alpha")
         write(tmp_path / "b.txt", "beta")
@@ -96,7 +95,6 @@ class TestSingleScope:
 
 
 class TestFilters:
-
     def test_empty_files_ignored_by_default(self, tmp_path, cache):
         write(tmp_path / "a.txt", "")
         write(tmp_path / "b.txt", "")
@@ -161,7 +159,6 @@ class TestFilters:
 
 
 class TestCrossScope:
-
     def test_duplicate_across_roots_is_violation(self, tmp_path, cache):
         a, b = tmp_path / "a", tmp_path / "b"
         write(a / "photo.jpg", "same")
@@ -206,7 +203,6 @@ class TestCrossScope:
 
 
 class TestCache:
-
     def test_cache_file_is_created_in_the_given_directory(self, tmp_path, cache):
         write(tmp_path / "a.txt", "dup")
         write(tmp_path / "b.txt", "dup")
@@ -269,6 +265,7 @@ class TestCache:
 
     def test_expired_entries_are_pruned(self, tmp_path, cache):
         import sqlite3
+
         write(tmp_path / "a.txt", "dup")
         write(tmp_path / "b.txt", "dup")
         run_check({}, path=tmp_path, cache_dir=cache)
@@ -290,6 +287,7 @@ class TestCache:
 
     def test_ttl_zero_disables_the_sweep(self, tmp_path, cache):
         import sqlite3
+
         write(tmp_path / "a.txt", "dup")
         write(tmp_path / "b.txt", "dup")
         run_check({}, path=tmp_path, cache_dir=cache)
@@ -312,6 +310,7 @@ class TestCache:
         """seen_at is keyed by (path, algorithm) like the primary key -
         hashing under blake2b must not keep the sha256 row alive too."""
         import sqlite3
+
         write(tmp_path / "a.txt", "dup")
         write(tmp_path / "b.txt", "dup")
         run_check({"algorithm": "blake2b"}, path=tmp_path, cache_dir=cache)
@@ -327,16 +326,16 @@ class TestCache:
         run_check({"algorithm": "blake2b", "cache_ttl_days": 0}, path=tmp_path, cache_dir=cache)
 
         conn = sqlite3.connect(db)
-        refreshed = dict(conn.execute(
-            "SELECT algorithm, MAX(seen_at) FROM hashes GROUP BY algorithm"))
+        refreshed = dict(conn.execute("SELECT algorithm, MAX(seen_at) FROM hashes GROUP BY algorithm"))
         conn.close()
-        assert refreshed["blake2b"] > 0    # hit, refreshed
-        assert refreshed["sha256"] == 0    # untouched by the other algorithm's run
+        assert refreshed["blake2b"] > 0  # hit, refreshed
+        assert refreshed["sha256"] == 0  # untouched by the other algorithm's run
 
     def test_sweeping_reclaims_disk_space(self, tmp_path, cache):
         """A DELETE alone leaves the file the same size on disk - only
         the VACUUM afterwards actually returns the pages."""
         import sqlite3
+
         write(tmp_path / "a.txt", "dup")
         write(tmp_path / "b.txt", "dup")
         run_check({}, path=tmp_path, cache_dir=cache)
@@ -347,8 +346,10 @@ class TestCache:
             "INSERT OR REPLACE INTO hashes"
             " (path, algorithm, size, mtime_ns, digest, seen_at)"
             " VALUES (?, ?, ?, ?, ?, 0)",
-            [(f"/some/long/orphaned/path/number/{i:06d}/" + "x" * 180, "blake2b", i, i, "d" * 128)
-             for i in range(5000)],
+            [
+                (f"/some/long/orphaned/path/number/{i:06d}/" + "x" * 180, "blake2b", i, i, "d" * 128)
+                for i in range(5000)
+            ],
         )
         conn.commit()
         conn.close()
@@ -363,7 +364,6 @@ class TestCache:
 
 
 class TestArgumentHandling:
-
     def test_rejects_fix(self, tmp_path, cache):
         result = run_check({}, path=tmp_path, fix=True, cache_dir=cache)
         assert result.returncode != 0
@@ -403,7 +403,6 @@ class TestArgumentHandling:
 
 
 class TestExcludeByBareName:
-
     def test_exclude_matches_a_bare_name_at_any_depth(self, tmp_path, cache):
         write(tmp_path / "a.txt", "dup")
         write(tmp_path / "deep" / "er" / "copy.txt", "dup")

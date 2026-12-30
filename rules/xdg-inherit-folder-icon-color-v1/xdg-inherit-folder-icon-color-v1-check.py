@@ -20,7 +20,6 @@ import sys
 from _shared import UNMANAGED, BadParams, evaluate, fail, read_settings, summarize
 
 
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--path", required=True)
@@ -41,11 +40,15 @@ def main() -> int:
         # Nothing to propagate. Reported rather than silently passing:
         # an attachment asking children to match a color the parent
         # doesn't have is a gap in the standard, not a clean result.
-        print(json.dumps({
-            "status": "violation",
-            "message": f"no color to inherit - {settings.root} has no icon color set, "
-                       f"and no `color` param was given",
-        }))
+        print(
+            json.dumps(
+                {
+                    "status": "violation",
+                    "message": f"no color to inherit - {settings.root} has no icon color set, "
+                    f"and no `color` param was given",
+                }
+            )
+        )
         return 0
 
     findings = evaluate(settings)
@@ -54,15 +57,20 @@ def main() -> int:
         return 0
 
     described = [
-        f"{rel} ({current or 'no icon'} -> {desired})" if action != UNMANAGED
+        f"{rel} ({current or 'no icon'} -> {desired})"
+        if action != UNMANAGED
         else f"{rel} (custom icon {current!r}, left alone)"
         for action, rel, current, desired in findings
     ]
     shown = summarize(described)
-    print(json.dumps({
-        "status": "violation",
-        "message": f"{len(findings)} folder(s) don't match the parent color '{settings.parent_color}': {shown}",
-    }))
+    print(
+        json.dumps(
+            {
+                "status": "violation",
+                "message": f"{len(findings)} folder(s) don't match the parent color '{settings.parent_color}': {shown}",
+            }
+        )
+    )
     return 0
 
 

@@ -53,7 +53,6 @@ def yellow_parent(tmp_path: Path) -> Path:
 
 
 class TestChecker:
-
     def test_matching_child_is_ok(self, tmp_path):
         parent = yellow_parent(tmp_path)
         set_icon(parent / "child", "folder-yellow-documents")
@@ -120,7 +119,6 @@ class TestChecker:
 
 
 class TestVariantIsKept:
-
     def test_variant_survives_a_recolor(self, tmp_path):
         """A child keeps saying what it is while taking on its parent's
         color - that split is the whole point."""
@@ -149,7 +147,6 @@ class TestVariantIsKept:
 
 
 class TestOnDifferentColor:
-
     def test_change_recolors(self, tmp_path):
         parent = yellow_parent(tmp_path)
         child = set_icon(parent / "child", "folder-red-public")
@@ -169,7 +166,7 @@ class TestOnDifferentColor:
         assert verdict(run_check({"on_different_color": "ignore"}, parent))["status"] == "ok"
 
     def test_warn_still_sets_unset_children(self, tmp_path):
-        """"warn" is about not overriding a deliberate choice, not about
+        """ "warn" is about not overriding a deliberate choice, not about
         declining to act at all."""
         parent = yellow_parent(tmp_path)
         bare = parent / "bare"
@@ -181,7 +178,6 @@ class TestOnDifferentColor:
 
 
 class TestCustomIcons:
-
     def test_a_custom_icon_is_reported_but_never_rewritten(self, tmp_path):
         """Recoloring it would compose a name from a variant that was never
         a variant, throwing away whatever was deliberately set."""
@@ -200,7 +196,6 @@ class TestCustomIcons:
 
 
 class TestDirectoryFileHandling:
-
     def test_other_keys_are_preserved(self, tmp_path):
         """A .directory often carries sort order, view mode and a custom
         name that have nothing to do with icons."""
@@ -216,9 +211,7 @@ class TestDirectoryFileHandling:
         parent = yellow_parent(tmp_path)
         child = parent / "child"
         child.mkdir()
-        (child / ".directory").write_text(
-            "[Desktop Entry]\nIcon=folder-red\n\n[Settings]\nShowPreview=true\n"
-        )
+        (child / ".directory").write_text("[Desktop Entry]\nIcon=folder-red\n\n[Settings]\nShowPreview=true\n")
         verdict(run_fix({}, parent))
         text = (child / ".directory").read_text()
         assert "[Settings]" in text
@@ -252,7 +245,6 @@ class TestDirectoryFileHandling:
 
 
 class TestArgumentHandling:
-
     def test_checker_rejects_fix(self, tmp_path):
         assert run_check({}, yellow_parent(tmp_path), fix=True).returncode != 0
 

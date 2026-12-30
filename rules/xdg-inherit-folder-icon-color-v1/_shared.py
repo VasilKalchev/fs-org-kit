@@ -48,8 +48,17 @@ ICON_KEY = "Icon"
 # since another icon theme may name them differently - the rule only
 # needs to know which token in an icon name IS the color.
 DEFAULT_COLORS = [
-    "black", "blue", "brown", "cyan", "green", "grey",
-    "magenta", "orange", "red", "violet", "yellow",
+    "black",
+    "blue",
+    "brown",
+    "cyan",
+    "green",
+    "grey",
+    "magenta",
+    "orange",
+    "red",
+    "violet",
+    "yellow",
 ]
 
 
@@ -72,7 +81,7 @@ def parse_icon(name: str, prefix: str, colors: list) -> IconName:
         return IconName("", "", "")
     if name != prefix and not name.startswith(prefix + "-"):
         return IconName("", "", name)
-    remainder = name[len(prefix):].lstrip("-")
+    remainder = name[len(prefix) :].lstrip("-")
     if not remainder:
         return IconName(prefix, "", "")
     head, _, tail = remainder.partition("-")
@@ -214,9 +223,14 @@ def read_settings(raw_params: str, path: str) -> Settings:
         color = parse_icon(read_icon(root), prefix, colors).color
 
     return Settings(
-        root=root, parent_color=color, colors=colors, prefix=prefix,
-        on_different_color=on_different, recursive=bool(params.get("recursive", False)),
-        exclude=exclude, skip_unset=bool(params.get("skip_unset", False)),
+        root=root,
+        parent_color=color,
+        colors=colors,
+        prefix=prefix,
+        on_different_color=on_different,
+        recursive=bool(params.get("recursive", False)),
+        exclude=exclude,
+        skip_unset=bool(params.get("skip_unset", False)),
     )
 
 
@@ -245,7 +259,9 @@ def evaluate(settings: Settings) -> list[tuple[str, str, str, str]]:
         if settings.on_different_color == "ignore":
             continue
         action = RECOLOR if settings.on_different_color == "change" else WARN
-        findings.append((action, rel, current, desired_icon(current, settings.parent_color, settings.prefix, settings.colors)))
+        findings.append(
+            (action, rel, current, desired_icon(current, settings.parent_color, settings.prefix, settings.colors))
+        )
     return findings
 
 

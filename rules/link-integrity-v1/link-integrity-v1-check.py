@@ -33,8 +33,7 @@ MAX_CHAIN = 40
 # size and whose second is a fixed class id. Both are checked before any
 # offset in the file is trusted.
 LNK_HEADER_SIZE = 0x4C
-LNK_CLSID = bytes([0x01, 0x14, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
-                   0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46])
+LNK_CLSID = bytes([0x01, 0x14, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46])
 LNK_HAS_TARGET_ID_LIST = 0x01
 LNK_HAS_LINK_INFO = 0x02
 LINK_INFO_HAS_LOCAL_PATH = 0x01
@@ -74,6 +73,7 @@ def resolve_local(target: str, base: Path) -> str:
 
 # --- symlinks --------------------------------------------------------
 
+
 def check_symlink(link: Path, follow_chains: bool) -> tuple[str, str]:
     try:
         raw = os.readlink(link)
@@ -102,6 +102,7 @@ def check_symlink(link: Path, follow_chains: bool) -> tuple[str, str]:
 
 
 # --- freedesktop .desktop --------------------------------------------
+
 
 def parse_desktop(path: Path) -> dict:
     """The [Desktop Entry] group's key=value pairs. Deliberately not
@@ -160,6 +161,7 @@ def check_desktop(path: Path) -> tuple[str, str]:
 
 # --- URL-bearing formats ---------------------------------------------
 
+
 def check_url(url: str, base: Path) -> tuple[str, str]:
     parsed = urlparse(url)
     if parsed.scheme in ("", "file"):
@@ -186,6 +188,7 @@ def check_url_file(path: Path) -> tuple[str, str]:
 
 # --- Windows .lnk ----------------------------------------------------
 
+
 def read_lnk_target(path: Path) -> tuple[str, str]:
     """The local path stored in a shell link, or ("", reason).
 
@@ -202,17 +205,17 @@ def read_lnk_target(path: Path) -> tuple[str, str]:
 
     if len(blob) < LNK_HEADER_SIZE:
         return "", "truncated shell link"
-    header_size, = struct.unpack_from("<I", blob, 0)
+    (header_size,) = struct.unpack_from("<I", blob, 0)
     if header_size != LNK_HEADER_SIZE or blob[4:20] != LNK_CLSID:
         return "", "not a shell link"
 
-    flags, = struct.unpack_from("<I", blob, 20)
+    (flags,) = struct.unpack_from("<I", blob, 20)
     offset = LNK_HEADER_SIZE
 
     if flags & LNK_HAS_TARGET_ID_LIST:
         if len(blob) < offset + 2:
             return "", "truncated target id list"
-        id_list_size, = struct.unpack_from("<H", blob, offset)
+        (id_list_size,) = struct.unpack_from("<H", blob, offset)
         offset += 2 + id_list_size
 
     if not flags & LNK_HAS_LINK_INFO:
@@ -227,8 +230,8 @@ def read_lnk_target(path: Path) -> tuple[str, str]:
     if not info_flags & LINK_INFO_HAS_LOCAL_PATH:
         return "", "shell link points at a network location"
 
-    local_offset, = struct.unpack_from("<I", blob, info_start + 16)
-    suffix_offset, = struct.unpack_from("<I", blob, info_start + 24)
+    (local_offset,) = struct.unpack_from("<I", blob, info_start + 16)
+    (suffix_offset,) = struct.unpack_from("<I", blob, info_start + 24)
 
     def read_cstring(at: int) -> str:
         absolute = info_start + at
@@ -255,6 +258,7 @@ def check_lnk(path: Path) -> tuple[str, str]:
 # Dispatch
 # ---------------------------------------------------------------------
 
+
 def classify(item: Path, kinds: set) -> str:
     """Which checker applies, or "" for something that isn't a link.
     Symlink wins over suffix: a symlink named x.desktop is a symlink."""
@@ -276,8 +280,9 @@ def check_one(item: Path, kind: str, follow_chains: bool) -> tuple[str, str]:
     return check_lnk(item) if item.suffix.lower() == ".lnk" else check_url_file(item)
 
 
-def walk(root: Path, base: Path, recursive: bool, exclude: list, kinds: set,
-         follow_chains: bool, results: list) -> None:
+def walk(
+    root: Path, base: Path, recursive: bool, exclude: list, kinds: set, follow_chains: bool, results: list
+) -> None:
     try:
         children = sorted(root.iterdir())
     except OSError:
