@@ -88,20 +88,28 @@ def main() -> int:
 
     if not destination.is_dir():
         if not create_destination:
-            print(json.dumps({
-                "status": "unfixable",
-                "message": f"{len(violations)} item(s) violate the standard, but the destination {destination} "
-                           f"doesn't exist and create_destination is false",
-            }))
+            print(
+                json.dumps(
+                    {
+                        "status": "unfixable",
+                        "message": f"{len(violations)} item(s) violate the standard, but the destination {destination} "
+                        f"doesn't exist and create_destination is false",
+                    }
+                )
+            )
             return 0
         try:
             destination.mkdir(parents=True, exist_ok=True)
         except OSError as e:
-            print(json.dumps({
-                "status": "unfixable",
-                "message": f"{len(violations)} item(s) violate the standard, but the destination {destination} "
-                           f"couldn't be created: {e}",
-            }))
+            print(
+                json.dumps(
+                    {
+                        "status": "unfixable",
+                        "message": f"{len(violations)} item(s) violate the standard, but the destination {destination} "
+                        f"couldn't be created: {e}",
+                    }
+                )
+            )
             return 0
 
     resolved, failed = [], []

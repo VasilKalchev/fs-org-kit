@@ -37,7 +37,6 @@ def catalog():
 
 
 class TestResolveActiveTargets:
-
     def test_existing_path_is_active(self, tmp_path):
         real_dir = tmp_path / "exists"
         real_dir.mkdir()
@@ -75,10 +74,12 @@ class TestResolveActiveTargets:
         }
         resolved, _ = resolve_entries(raw, "paths")
         active = _resolve_active_targets(resolved, tmp_path)
-        assert sorted(active) == sorted([
-            ("clients/*/", (tmp_path / "clients" / "globex").resolve()),
-            ("clients/acme/", (tmp_path / "clients" / "acme").resolve()),
-        ])
+        assert sorted(active) == sorted(
+            [
+                ("clients/*/", (tmp_path / "clients" / "globex").resolve()),
+                ("clients/acme/", (tmp_path / "clients" / "acme").resolve()),
+            ]
+        )
 
     def test_pattern_fully_overridden_by_literals_yields_only_the_literals(self, tmp_path):
         """Every real match is claimed by its own literal entry, so the
@@ -95,7 +96,6 @@ class TestResolveActiveTargets:
 
 
 class TestCollectInvocations:
-
     def test_per_path_attachment(self, tmp_path, catalog):
         (tmp_path / "media").mkdir()
         data = {
@@ -147,19 +147,25 @@ class TestCollectInvocations:
             "paths": {
                 "a/": {"purpose": "A"},
                 "b/": {"purpose": "B"},
-                "cross": [{"paths": ["a/", "b/"], "rules": {"basename-sync-v1": [{"reason": "r", "params": {"mode": "shared"}}]}}],
+                "cross": [
+                    {
+                        "paths": ["a/", "b/"],
+                        "rules": {"basename-sync-v1": [{"reason": "r", "params": {"mode": "shared"}}]},
+                    }
+                ],
             }
         }
-        resolved, _ = resolve_entries(
-            {k: v for k, v in data["paths"].items() if k != "cross"}, "paths"
-        )
+        resolved, _ = resolve_entries({k: v for k, v in data["paths"].items() if k != "cross"}, "paths")
         invocations = collect_invocations(data, tmp_path, catalog, resolved)
         assert len(invocations) == 1
         assert invocations[0].target_paths is not None
         assert len(invocations[0].target_paths) == 2
 
     def test_folders_rules_blanket_targets_root(self, tmp_path, catalog):
-        data = {"paths": {}, "folders": {"rules": {"file-extensions-v1": [{"reason": "r", "params": {"allowed": ["jpg"]}}]}}}
+        data = {
+            "paths": {},
+            "folders": {"rules": {"file-extensions-v1": [{"reason": "r", "params": {"allowed": ["jpg"]}}]}},
+        }
         invocations = collect_invocations(data, tmp_path, catalog, {})
         assert len(invocations) == 1
         assert invocations[0].target_path == tmp_path
@@ -177,9 +183,7 @@ class TestCollectInvocations:
             "paths": {},
             "folders": {
                 "rules": {
-                    "uncataloged-reserved-v1": [
-                        {"reason": "r", "params": {"cataloged": {"ref": "folders.reserved"}}}
-                    ]
+                    "uncataloged-reserved-v1": [{"reason": "r", "params": {"cataloged": {"ref": "folders.reserved"}}}]
                 },
                 "reserved": reserved,
             },
@@ -192,7 +196,9 @@ class TestCollectInvocations:
         data = {
             "paths": {},
             "media": {"paths": ["a/", "b/"]},
-            "folders": {"rules": {"file-extensions-v1": [{"reason": "r", "params": {"allowed": {"ref": "media.paths"}}}]}},
+            "folders": {
+                "rules": {"file-extensions-v1": [{"reason": "r", "params": {"allowed": {"ref": "media.paths"}}}]}
+            },
         }
         invocations = collect_invocations(data, tmp_path, catalog, {})
         assert invocations[0].params["allowed"] == ["a/", "b/"]
@@ -208,7 +214,9 @@ class TestCollectInvocations:
         data = {
             "paths": {},
             "tags": {"state": namespace},
-            "folders": {"rules": {"file-extensions-v1": [{"reason": "r", "params": {"allowed": {"ref": "tags.state"}}}]}},
+            "folders": {
+                "rules": {"file-extensions-v1": [{"reason": "r", "params": {"allowed": {"ref": "tags.state"}}}]}
+            },
         }
         invocations = collect_invocations(data, tmp_path, catalog, {})
         assert invocations[0].params["allowed"] == namespace
@@ -233,7 +241,9 @@ class TestReservedFolderInvocations:
     RESERVED = {
         "prefix": "_",
         "_arch": {
-            "purpose": "P", "lifecycle": "archival", "origin": ["self"],
+            "purpose": "P",
+            "lifecycle": "archival",
+            "origin": ["self"],
             "rules": {"file-extensions-v1": [{"reason": "r", "params": {"allowed": ["jpg"]}}]},
         },
     }
@@ -273,7 +283,9 @@ class TestReservedFolderInvocations:
         (tmp_path / "prj" / "_arch").mkdir(parents=True)
         paths = {
             "prj/_arch/": {
-                "purpose": "P", "lifecycle": "archival", "origin": ["self"],
+                "purpose": "P",
+                "lifecycle": "archival",
+                "origin": ["self"],
                 "rules": {"empty-v1": [{"reason": "r", "params": {}}]},
             }
         }
@@ -291,7 +303,9 @@ class TestReservedFolderInvocations:
             "prefix": "_",
             "_arch": self.RESERVED["_arch"],
             "_old": {
-                "purpose": "P", "lifecycle": "archival", "origin": ["self"],
+                "purpose": "P",
+                "lifecycle": "archival",
+                "origin": ["self"],
                 "inherit": {"rules": "_arch"},
             },
         }
@@ -302,12 +316,13 @@ class TestReservedFolderInvocations:
 
 
 class TestInvokeScript:
-
     def test_ok_status(self, tmp_path, catalog):
         (tmp_path / "clean").mkdir()
         (tmp_path / "clean" / "a.jpg").touch()
         entry = catalog["file-extensions-v1"]
-        inv = Invocation("file-extensions-v1", entry, "loc", "reason", {"allowed": ["jpg"]}, target_path=tmp_path / "clean")
+        inv = Invocation(
+            "file-extensions-v1", entry, "loc", "reason", {"allowed": ["jpg"]}, target_path=tmp_path / "clean"
+        )
         result = invoke_script(entry.check_script, inv, is_fix=False)
         assert result.status == "ok"
 
@@ -315,14 +330,18 @@ class TestInvokeScript:
         (tmp_path / "dirty").mkdir()
         (tmp_path / "dirty" / "a.pdf").touch()
         entry = catalog["file-extensions-v1"]
-        inv = Invocation("file-extensions-v1", entry, "loc", "reason", {"allowed": ["jpg"]}, target_path=tmp_path / "dirty")
+        inv = Invocation(
+            "file-extensions-v1", entry, "loc", "reason", {"allowed": ["jpg"]}, target_path=tmp_path / "dirty"
+        )
         result = invoke_script(entry.check_script, inv, is_fix=False)
         assert result.status == "violation"
         assert "a.pdf" in result.message
 
     def test_broken_status_on_bad_target(self, tmp_path, catalog):
         entry = catalog["file-extensions-v1"]
-        inv = Invocation("file-extensions-v1", entry, "loc", "reason", {"allowed": ["jpg"]}, target_path=tmp_path / "does-not-exist")
+        inv = Invocation(
+            "file-extensions-v1", entry, "loc", "reason", {"allowed": ["jpg"]}, target_path=tmp_path / "does-not-exist"
+        )
         result = invoke_script(entry.check_script, inv, is_fix=False)
         assert result.status == "broken"
 
@@ -332,7 +351,9 @@ class TestInvokeScript:
         (tmp_path / "clean").mkdir()
         entry = catalog["file-extensions-v1"]
         assert entry.has_fixer is False
-        inv = Invocation("file-extensions-v1", entry, "loc", "reason", {"allowed": ["jpg"]}, target_path=tmp_path / "clean")
+        inv = Invocation(
+            "file-extensions-v1", entry, "loc", "reason", {"allowed": ["jpg"]}, target_path=tmp_path / "clean"
+        )
         result = run_invocation(inv, fix_requested=True)
         assert result.status == "ok"
 
@@ -348,7 +369,7 @@ class TestStalePlanIsSkipped:
         gone.mkdir()
         entry = catalog["file-extensions-v1"]
         inv = Invocation("file-extensions-v1", entry, "loc", "reason", {"allowed": ["jpg"]}, target_path=gone)
-        gone.rmdir()   # as if a fixer earlier in the same pass moved it
+        gone.rmdir()  # as if a fixer earlier in the same pass moved it
         result = run_invocation(inv, fix_requested=False)
         assert result.status == "skipped"
         assert "no longer exists" in result.message
@@ -384,7 +405,10 @@ class TestStalePlanIsSkipped:
         real.mkdir()
         (real / "a.jpg").touch()
         std_path = tmp_path / "fs-org-std.toml"
-        std_path.write_text(f'root = "{tmp_path}/"\n\n' + minimal_meta() + '''
+        std_path.write_text(
+            f'root = "{tmp_path}/"\n\n'
+            + minimal_meta()
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -420,7 +444,8 @@ self = "x"
 [folders.attributes]
 names = []
 [folders.reserved]
-''')
+"""
+        )
         exit_code = main([str(std_path), "--no-color"])
         out = capsys.readouterr().out
         assert "BROKEN" in out
@@ -432,7 +457,9 @@ names = []
         # not invoke_script (run it) - handed a bad path directly, the
         # script is still what reports the problem.
         entry = catalog["file-extensions-v1"]
-        inv = Invocation("file-extensions-v1", entry, "loc", "reason", {"allowed": ["jpg"]}, target_path=tmp_path / "nope")
+        inv = Invocation(
+            "file-extensions-v1", entry, "loc", "reason", {"allowed": ["jpg"]}, target_path=tmp_path / "nope"
+        )
         assert invoke_script(entry.check_script, inv, is_fix=False).status == "broken"
 
 
@@ -442,6 +469,7 @@ class TestCacheDirWiring:
 
     def test_caching_rule_receives_a_cache_dir(self, tmp_path, catalog, monkeypatch):
         from fs_org_kit.cache import ENV_OVERRIDE
+
         monkeypatch.setenv(ENV_OVERRIDE, str(tmp_path / "cacheroot"))
 
         target = tmp_path / "tree"
@@ -462,6 +490,7 @@ class TestCacheDirWiring:
         """A rule that doesn't declare uses_cache must never see the
         flag - otherwise every existing rule's argparse would reject it."""
         from fs_org_kit.cache import ENV_OVERRIDE
+
         monkeypatch.setenv(ENV_OVERRIDE, str(tmp_path / "cacheroot"))
 
         target = tmp_path / "clean"
@@ -477,6 +506,7 @@ class TestCacheDirWiring:
     def test_unusable_cache_location_does_not_break_the_run(self, tmp_path, catalog, monkeypatch):
         """A cache that can't be created costs speed, not correctness."""
         from fs_org_kit.cache import ENV_OVERRIDE
+
         blocker = tmp_path / "blocker"
         blocker.write_text("a file where a directory should go")
         monkeypatch.setenv(ENV_OVERRIDE, str(blocker))
@@ -497,7 +527,10 @@ class TestMainIntegration:
 
     def _write_standard(self, tmp_path: Path, extra_toml: str) -> Path:
         std_path = tmp_path / "fs-org-std.toml"
-        std_path.write_text(f'root = "{tmp_path}/"\n\n' + minimal_meta() + f'''
+        std_path.write_text(
+            f'root = "{tmp_path}/"\n\n'
+            + minimal_meta()
+            + f"""
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -520,13 +553,16 @@ self = "x"
 [folders.attributes]
 names = []
 [folders.reserved]
-''')
+"""
+        )
         return std_path
 
     def test_clean_run_exits_zero(self, tmp_path):
         (tmp_path / "clean").mkdir()
         (tmp_path / "clean" / "a.jpg").touch()
-        std_path = self._write_standard(tmp_path, '''
+        std_path = self._write_standard(
+            tmp_path,
+            """
 [paths."clean/"]
 purpose = "Clean"
 
@@ -539,14 +575,17 @@ reason = "r"
 
 [paths."clean/".rules.file-extensions-v1.params]
 allowed = ["jpg"]
-''')
+""",
+        )
         exit_code = main([str(std_path), "--no-color"])
         assert exit_code == 0
 
     def test_violation_exits_one(self, tmp_path):
         (tmp_path / "dirty").mkdir()
         (tmp_path / "dirty" / "a.pdf").touch()
-        std_path = self._write_standard(tmp_path, '''
+        std_path = self._write_standard(
+            tmp_path,
+            """
 [paths."dirty/"]
 purpose = "Dirty"
 
@@ -559,7 +598,8 @@ reason = "r"
 
 [paths."dirty/".rules.file-extensions-v1.params]
 allowed = ["jpg"]
-''')
+""",
+        )
         exit_code = main([str(std_path), "--no-color"])
         assert exit_code == 1
 
@@ -574,7 +614,10 @@ allowed = ["jpg"]
         (standard_dir / "tree" / "dirty" / "a.pdf").touch()
 
         std_path = standard_dir / "fs-org-std.toml"
-        std_path.write_text('root = "./tree/"\n\n' + minimal_meta() + '''
+        std_path.write_text(
+            'root = "./tree/"\n\n'
+            + minimal_meta()
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -607,7 +650,8 @@ self = "x"
 [folders.attributes]
 names = []
 [folders.reserved]
-''')
+"""
+        )
 
         monkeypatch.chdir(tmp_path)  # deliberately NOT standard_dir
         exit_code = main([str(std_path), "--no-color"])
@@ -616,7 +660,9 @@ names = []
     def test_a_cataloged_path_absent_from_disk_exits_zero(self, tmp_path):
         """Nothing to run, nothing wrong: whether a location should exist
         is a rule's question, not the runner's."""
-        std_path = self._write_standard(tmp_path, '''
+        std_path = self._write_standard(
+            tmp_path,
+            """
 [paths."gone/"]
 purpose = "Gone"
 
@@ -629,7 +675,8 @@ reason = "r"
 
 [paths."gone/".rules.file-extensions-v1.params]
 allowed = ["jpg"]
-''')
+""",
+        )
         exit_code = main([str(std_path), "--no-color"])
         assert exit_code == 0
 
@@ -646,7 +693,9 @@ allowed = ["jpg"]
         (tmp_path / "active" / "proj").mkdir(parents=True)
         (tmp_path / "active" / "proj" / "a.jpg").touch()
 
-        std_path = self._write_standard(tmp_path, '''
+        std_path = self._write_standard(
+            tmp_path,
+            """
 [paths."active/proj/"]
 purpose = "Active"
 
@@ -667,7 +716,8 @@ lifecycle = "archival"
 attributes = "active/proj/"
 group = "active/proj/"
 rules = "active/proj/"
-''')
+""",
+        )
         assert main([str(std_path), "--no-color"]) == 0
 
         # simulate archiving - move the real folder, no TOML edit
@@ -687,7 +737,9 @@ rules = "active/proj/"
         stale = time.time() - 200 * 86400
         os.utime(tmp_path / "projects" / "old" / "a.jpg", (stale, stale))
 
-        std_path = self._write_standard(tmp_path, '''
+        std_path = self._write_standard(
+            tmp_path,
+            """
 [paths."projects/"]
 purpose = "Projects"
 
@@ -716,14 +768,15 @@ reason = "r"
 
 [paths."projects/*/".rules.file-extensions-v1.params]
 allowed = ["jpg"]
-''')
+""",
+        )
         exit_code = main([str(std_path), "--fix", "--no-color"])
         out = capsys.readouterr().out
 
-        assert (tmp_path / "archive" / "old").is_dir()   # the fixer did move it
+        assert (tmp_path / "archive" / "old").is_dir()  # the fixer did move it
         assert "SKIPPED" in out
         assert "BROKEN" not in out
-        assert exit_code == 0                            # skipped is not a failure
+        assert exit_code == 0  # skipped is not a failure
 
 
 class TestScriptOutputShape:
@@ -745,10 +798,7 @@ class TestScriptOutputShape:
     def test_a_non_ascii_message_survives_the_pipe(self, tmp_path, catalog):
         """The child's stdio is UTF-8 whatever the platform's locale
         encoding is, so a message naming 日本.txt arrives intact."""
-        body = (
-            "import json\n"
-            'print(json.dumps({"status": "violation", "message": "日本 ü"}, ensure_ascii=False))\n'
-        )
+        body = 'import json\nprint(json.dumps({"status": "violation", "message": "日本 ü"}, ensure_ascii=False))\n'
         result = self._invoke(tmp_path, catalog, body)
         assert result.status == "violation"
         assert result.message == "日本 ü"
@@ -782,17 +832,13 @@ class TestSeverity:
     def test_finding_is_labelled_and_coloured_by_severity(
         self, tmp_path, monkeypatch, capsys, severity, code, status, flags
     ):
-        exit_code, out = self._run(
-            tmp_path, monkeypatch, capsys, severity, {"status": status, "message": "m"}, *flags
-        )
+        exit_code, out = self._run(tmp_path, monkeypatch, capsys, severity, {"status": status, "message": "m"}, *flags)
         assert f"[\033[{code}m{status.upper()} {severity}\033[0m] loud-v1" in out
         assert "silenced" not in out
-        assert exit_code == 1    # how loud it is doesn't change whether it fails
+        assert exit_code == 1  # how loud it is doesn't change whether it fails
 
     def test_label_survives_without_colour(self, tmp_path, monkeypatch, capsys):
-        _, out = self._run(
-            tmp_path, monkeypatch, capsys, "info", {"status": "violation", "message": "m"}, "--no-color"
-        )
+        _, out = self._run(tmp_path, monkeypatch, capsys, "info", {"status": "violation", "message": "m"}, "--no-color")
         assert "[VIOLATION info] loud-v1" in out
 
     @pytest.mark.parametrize("status, flags", [("violation", ()), ("unfixable", ("--fix",))])
