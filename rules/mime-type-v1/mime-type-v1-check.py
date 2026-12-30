@@ -46,13 +46,23 @@ SIGNATURES = [
 RIFF_SUBTYPES = {b"WEBP": "image/webp", b"WAVE": "audio/wav"}
 
 FTYP_BRANDS = {
-    b"heic": "image/heic", b"heix": "image/heic", b"hevc": "image/heic", b"hevx": "image/heic",
-    b"heim": "image/heic", b"heis": "image/heic",
-    b"mif1": "image/heif", b"msf1": "image/heif",
-    b"avif": "image/avif", b"avis": "image/avif",
-    b"M4A ": "audio/mp4", b"M4B ": "audio/mp4",
+    b"heic": "image/heic",
+    b"heix": "image/heic",
+    b"hevc": "image/heic",
+    b"hevx": "image/heic",
+    b"heim": "image/heic",
+    b"heis": "image/heic",
+    b"mif1": "image/heif",
+    b"msf1": "image/heif",
+    b"avif": "image/avif",
+    b"avis": "image/avif",
+    b"M4A ": "audio/mp4",
+    b"M4B ": "audio/mp4",
     b"qt  ": "video/quicktime",
-    b"3gp4": "video/3gpp", b"3gp5": "video/3gpp", b"3gp6": "video/3gpp", b"3g2a": "video/3gpp2",
+    b"3gp4": "video/3gpp",
+    b"3gp5": "video/3gpp",
+    b"3gp6": "video/3gpp",
+    b"3g2a": "video/3gpp2",
 }
 
 
@@ -64,7 +74,7 @@ def sniff(path: Path):
         return None
 
     for offset, sig, mime in SIGNATURES:
-        if head[offset:offset + len(sig)] == sig:
+        if head[offset : offset + len(sig)] == sig:
             return mime
 
     if head[:4] == b"RIFF" and len(head) >= 12:
@@ -99,6 +109,7 @@ def iter_entries(root: Path, recursive: bool, exclude_globs: list):
     against the bare name, and an excluded folder takes its whole
     subtree with it - the same reading every bundled rule's `exclude`
     has. Symlinked folders are listed, never descended into."""
+
     def walk(folder: Path):
         try:
             children = sorted(folder.iterdir())
