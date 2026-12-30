@@ -27,6 +27,7 @@ exit code: 0 = ran fine (read stdout for the verdict)
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -99,11 +100,14 @@ def main() -> int:
         print(f"error: fixer_script does not exist: {fixer_path}", file=sys.stderr)
         return 1
 
+    # Windows has no shebang lines, so a .py file can't be started there
+    launcher = [sys.executable] if os.name == "nt" and fixer_path.suffix.lower() == ".py" else []
     resolved, failed = [], []
 
     for stem in sorted(violations.keys()):
         info = violations[stem]
         argv = [
+            *launcher,
             str(fixer_path),
             "--mode",
             mode,

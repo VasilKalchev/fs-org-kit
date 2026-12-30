@@ -24,6 +24,10 @@ CHECK_SCRIPT = RULE_DIR / "link-integrity-v1-check.py"
 LNK_CLSID = bytes([0x01, 0x14, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46])
 
 
+# A local path that can only belong to the other kind of system
+FOREIGN_PATH = "/home/someone/file.txt" if sys.platform == "win32" else r"C:\Users\someone\file.txt"
+
+
 def run_check(params: dict, path, fix: bool = False) -> subprocess.CompletedProcess:
     argv = [sys.executable, str(CHECK_SCRIPT), "--params", json.dumps(params)]
     argv += ["--path", str(path)]
@@ -118,21 +122,22 @@ class TestSymlinks:
 
 class TestDesktopEntries:
     def test_type_link_to_a_missing_file_is_reported(self, tmp_path):
-        (tmp_path / "x.desktop").write_text(desktop_entry(Type="Link", URL=f"file://{tmp_path}/gone.txt"))
+        (tmp_path / "x.desktop").write_text(desktop_entry(Type="Link", URL=f"{tmp_path.as_uri()}/gone.txt"))
         assert verdict(run_check({}, tmp_path))["status"] == "violation"
 
     def test_type_link_to_an_existing_file_is_ok(self, tmp_path):
         (tmp_path / "real.txt").write_text("x")
-        (tmp_path / "x.desktop").write_text(desktop_entry(Type="Link", URL=f"file://{tmp_path}/real.txt"))
+        (tmp_path / "x.desktop").write_text(desktop_entry(Type="Link", URL=f"{tmp_path.as_uri()}/real.txt"))
         assert verdict(run_check({}, tmp_path))["status"] == "ok"
 
     def test_percent_encoded_url_is_decoded(self, tmp_path):
         (tmp_path / "with space.txt").write_text("x")
-        (tmp_path / "x.desktop").write_text(desktop_entry(Type="Link", URL=f"file://{tmp_path}/with%20space.txt"))
+        (tmp_path / "x.desktop").write_text(desktop_entry(Type="Link", URL=f"{tmp_path.as_uri()}/with%20space.txt"))
         assert verdict(run_check({}, tmp_path))["status"] == "ok"
 
     def test_type_application_with_a_missing_program_is_reported(self, tmp_path):
-        (tmp_path / "app.desktop").write_text(desktop_entry(Type="Application", Exec="/nonexistent/program %U"))
+        program = (tmp_path / "gone").as_posix()
+        (tmp_path / "app.desktop").write_text(desktop_entry(Type="Application", Exec=f'"{program}" %U'))
         assert verdict(run_check({}, tmp_path))["status"] == "violation"
 
     def test_type_application_resolved_via_path_is_ok(self, tmp_path):
@@ -173,20 +178,20 @@ class TestWindowsShortcuts:
         assert verdict(run_check({}, tmp_path))["status"] == "ok"
 
     def test_windows_path_is_skipped_by_default(self, tmp_path):
-        """A C:\\ path means nothing here, and claiming it's broken would
+        """A path from another system means nothing here, and claiming it's broken would
         be a guess."""
-        (tmp_path / "s.lnk").write_bytes(make_lnk(r"C:\Users\someone\file.txt"))
+        (tmp_path / "s.lnk").write_bytes(make_lnk(FOREIGN_PATH))
         assert verdict(run_check({}, tmp_path))["status"] == "ok"
 
     def test_windows_path_is_reported_when_asked_for(self, tmp_path):
-        (tmp_path / "s.lnk").write_bytes(make_lnk(r"C:\Users\someone\file.txt"))
+        (tmp_path / "s.lnk").write_bytes(make_lnk(FOREIGN_PATH))
         result = verdict(run_check({"report_foreign": True}, tmp_path))
         assert result["status"] == "violation"
         assert "another platform" in result["message"]
 
     def test_skipped_foreign_links_are_still_counted_in_the_message(self, tmp_path):
         (tmp_path / "broken").symlink_to(tmp_path / "gone")
-        (tmp_path / "s.lnk").write_bytes(make_lnk(r"C:\Users\someone\file.txt"))
+        (tmp_path / "s.lnk").write_bytes(make_lnk(FOREIGN_PATH))
         result = verdict(run_check({}, tmp_path))
         assert "target another platform and were skipped" in result["message"]
 
@@ -213,8 +218,15 @@ class TestWindowsShortcuts:
         assert verdict(run_check({}, tmp_path))["status"] == "ok"
 
     def test_url_file_pointing_at_a_missing_file_is_reported(self, tmp_path):
-        (tmp_path / "s.url").write_text(f"[InternetShortcut]\nURL=file://{tmp_path}/gone.txt\n")
+        (tmp_path / "s.url").write_text(f"[InternetShortcut]\nURL={tmp_path.as_uri()}/gone.txt\n")
         assert verdict(run_check({}, tmp_path))["status"] == "violation"
+
+    def test_a_file_url_with_a_drive_letter_names_a_windows_path(self, tmp_path):
+        """file:///C:/x used to be read as a folder "C:" under /: reported
+        broken here, and skipped as foreign on Windows itself."""
+        (tmp_path / "s.url").write_text("[InternetShortcut]\nURL=file:///C:/no/such/file.txt\n")
+        expected = "violation" if sys.platform == "win32" else "ok"
+        assert verdict(run_check({}, tmp_path))["status"] == expected
 
     def test_url_file_with_an_http_target_is_not_judged(self, tmp_path):
         (tmp_path / "s.url").write_text("[InternetShortcut]\nURL=https://example.com\n")

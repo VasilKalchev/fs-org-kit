@@ -29,6 +29,13 @@ On a timeout, or when the runner itself is interrupted or terminated, a rule get
 - `duplicate-files-v1` 1.2: the hash cache accepts such names. The rule used to be `broken`. Hashes are also saved every 5 seconds, not only at the end, so a tree too big for one timeout gets further each run.
 - `xdg-auto-folder-icon-v1` 1.2, `xdg-inherit-folder-icon-color-v1` 1.1: setting an icon keeps the rest of `.directory` byte for byte. Text in another encoding used to become replacement characters.
 
+### Windows
+
+- `link-integrity-v1` 1.3: `file:///C:/x` is read as a Windows path. It was skipped as foreign on Windows and reported as broken elsewhere.
+- `basename-sync-v1` 1.2: a `fixer_script` ending in `.py` runs on Windows, which has no shebang lines.
+- `timestamp-consistency-v1` 1.2: paths are reported with `/` everywhere.
+- The tests that failed on Windows and macOS since November were mostly mistakes in the tests: backslashes in TOML, `/bin/true`, `/etc` being a link on macOS, files read in the locale's encoding.
+
 ### Other fixes
 
 - A pattern key's matches are resolved like literal keys, so an entry overriding the pattern works for a symlinked folder too. Its excluded rules used to run anyway.

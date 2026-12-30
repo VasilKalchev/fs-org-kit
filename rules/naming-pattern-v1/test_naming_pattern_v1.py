@@ -67,6 +67,7 @@ class TestDisallowMode:
         (tmp_path / "report.txt").touch()
         assert status(run_check({"pattern": PORTABLE_CHARSET, "mode": "disallow"}, tmp_path)) == "ok"
 
+    @pytest.mark.skipif(sys.platform == "win32", reason="Windows can't create a name with these characters")
     def test_match_is_violation(self, tmp_path):
         (tmp_path / "what?.txt").touch()
         payload = json.loads(run_check({"pattern": PORTABLE_CHARSET, "mode": "disallow"}, tmp_path).stdout)
