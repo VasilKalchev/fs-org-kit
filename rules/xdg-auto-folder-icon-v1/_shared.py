@@ -265,6 +265,9 @@ def folder_matches(folder: Path, matcher: Matcher, cache: dict) -> bool:
     entries = list_children(folder, cache)
     if entries is None:
         return False
+    # The file the icon itself is stored in is not content: counting it
+    # would let the fixer's own write change what matches next time
+    entries = [e for e in entries if e.name != DIRECTORY_FILE]
     names = [e.name for e in entries]
 
     if matcher.empty is not None and matcher.empty != (not names):

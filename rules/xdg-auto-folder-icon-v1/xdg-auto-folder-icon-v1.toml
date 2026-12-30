@@ -1,4 +1,4 @@
-version = "1.2"
+version = "1.3"
 purpose = "Assigns folder icons from name or content conditions - a folder containing .git gets the git icon - while preserving any color already set."
 severity = "info"
 scope = "single"
@@ -33,6 +33,8 @@ protocol_version = "1.0"
 #                 that must match, so "mostly images" is expressible
 #                 rather than just "contains one image"
 #   empty         true/false - matches a folder with nothing in it
+#
+# `.directory`, where the icon is stored, is never counted as content.
 #
 # Several conditions in one entry are ANDed. An entry with no condition
 # at all is rejected: it would match everything from wherever it sits in

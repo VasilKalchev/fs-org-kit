@@ -42,6 +42,9 @@ SIGNATURES = [
     (0, b"\x7fELF", "application/x-executable"),
     (0, b"MZ", "application/x-msdownload"),
 ]
+# Signatures short enough to open an ordinary text ("BMW service history").
+# Each of these formats has a NUL in its header, and text never does.
+WEAK_SIGNATURES = {b"BM", b"MZ", b"ID3"}
 # formats needing a signature check at a non-zero offset
 RIFF_SUBTYPES = {b"WEBP": "image/webp", b"WAVE": "audio/wav"}
 
@@ -74,7 +77,7 @@ def sniff(path: Path):
         return None
 
     for offset, sig, mime in SIGNATURES:
-        if head[offset : offset + len(sig)] == sig:
+        if head[offset : offset + len(sig)] == sig and (sig not in WEAK_SIGNATURES or b"\x00" in head):
             return mime
 
     if head[:4] == b"RIFF" and len(head) >= 12:

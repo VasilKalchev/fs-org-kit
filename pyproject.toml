@@ -23,13 +23,6 @@ fs-org-cache = "fs_org_kit.cache:main"
 where = ["."]
 include = ["fs_org_kit*"]
 
-[tool.setuptools.package-data]
-"*" = [
-    "rules/**/*.toml",
-    "rules/**/*.py",
-    "fs-org-std.template.toml",
-]
-
 [tool.ruff]
 line-length = 120
 

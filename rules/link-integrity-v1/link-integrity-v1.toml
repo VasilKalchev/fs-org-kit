@@ -1,4 +1,4 @@
-version = "1.3"
+version = "1.4"
 purpose = "Reports links whose target no longer exists - symlinks, XDG .desktop entries, and Windows .lnk/.url shortcuts."
 severity = "warn"
 scope = "single"
@@ -52,7 +52,9 @@ protocol_version = "1.0"
 #
 # `follow_chains` (default true) reports a symlink whose target is itself
 # a link that dangles - the first hop resolves, so a naive existence
-# check calls it fine while opening it still fails. A symlink cycle is
+# check calls it fine while opening it still fails. With false, only the
+# first hop has to exist, so the one link that dangles is reported and
+# not every link leading to it. A symlink cycle is
 # always reported: it can't be traversed at all, and the OS says so.
 #
 # WHY THERE IS NO FIXER

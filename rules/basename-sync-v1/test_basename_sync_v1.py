@@ -221,6 +221,15 @@ class TestExcludeByBareName:
         result = run(CHECK_SCRIPT, {"mode": "shared", "exclude": ["cover.jpg"]}, a, b)
         assert json.loads(result.stdout)["status"] == "ok"
 
+    def test_excluding_a_folder_prunes_its_contents(self, tmp_path):
+        a, b = tmp_path / "a", tmp_path / "b"
+        (a / "sub" / ".git" / "refs").mkdir(parents=True)
+        b.mkdir()
+        (a / "sub" / ".git" / "refs" / "main").touch()
+        for exclude in (".git", "sub/.git"):
+            result = run(CHECK_SCRIPT, {"mode": "shared", "exclude": [exclude]}, a, b)
+            assert json.loads(result.stdout)["status"] == "ok"
+
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

@@ -76,15 +76,11 @@ import json
 import os
 import re
 import sys
+import tomllib
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python < 3.11
-    import tomli as tomllib  # type: ignore[no-redef]
 
 from fs_org_kit.discovery import IssueLevel, RuleEntry, discover_rules
 from fs_org_kit.fields import (
@@ -763,6 +759,20 @@ class Validator:
 
     # -- pattern-key overlap (validation) ------------------------------------
 
+    def _check_duplicate_paths(self, keys: list[str]) -> None:
+        """Two spellings of one folder ("a/" and "b/../a/") are distinct
+        TOML keys, but it would have two descriptions and get every blanket
+        rule twice. Patterns are left to _check_pattern_overlaps, which
+        compares the same normalized form."""
+        root = self.data.get("root")
+        first: dict[str, str] = {}
+        for key in keys:
+            if is_pattern(key):
+                continue
+            earlier = first.setdefault(comparison_key(key, root if isinstance(root, str) else None), key)
+            if earlier != key:
+                self.error(f'paths."{key}"', f'is the same folder as paths."{earlier}" - keep one entry')
+
     def _check_pattern_overlaps(self, keys: list[str], raw_paths: dict[str, Any]) -> None:
         """A glob-style [paths."..."] key (fs_org_kit.path_patterns) can
         match many real folders, sharing one entry's attributes/rules
@@ -845,6 +855,7 @@ class Validator:
         if not self.known_path_keys:
             self.warning("paths", "no standardized path entries found", "no-paths")
 
+        self._check_duplicate_paths(ordered_path_keys)
         self._check_pattern_overlaps(ordered_path_keys, paths)
 
         self._check_rule_instances(paths.get("rules"), "paths", context="single", component_category="paths.rules")
@@ -906,6 +917,8 @@ class Validator:
                 self.error(f"{loc}.paths", "must be a list of path strings")
             elif len(referenced) < 2:
                 self.error(f"{loc}.paths", f"needs 2 or more paths, got {len(referenced)}")
+            elif patterns := [p for p in referenced if is_pattern(p)]:
+                self.error(f"{loc}.paths", f"must name each folder, a pattern isn't expanded here: {patterns}")
             self._check_rule_instances(cross.get("rules"), loc, context="cross")
 
     # -- folders ------------------------------------------------------------

@@ -632,6 +632,14 @@ reason = "empty means abandoned"
         assert e.value.code == 2
 
 
+class TestOutput:
+    def test_a_missing_folder_is_an_error_not_a_traceback(self, tmp_path, capsys):
+        std = write_standard(tmp_path, "")
+        assert main([str(std), "--output", str(tmp_path / "nope" / "x.md")]) == 2
+        assert "can't write" in capsys.readouterr().err
+        assert not (tmp_path / "nope").exists()
+
+
 class TestNoEmDashes:
     def test_generated_output_has_no_em_dashes(self, tmp_path, capsys):
         std = write_standard(

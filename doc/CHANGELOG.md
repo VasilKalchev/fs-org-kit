@@ -11,6 +11,27 @@ Four commands: `fs-org-validate`, `fs-org-run`, `fs-org-doc`,
 
 ## 0.5
 
+### `required-content-v1` 1.1: a bare name means the top level (**behavior change**)
+
+`required` and `suggested` entries without a slash now look only directly inside the scanned path. `README.md` used to be satisfied by `node_modules/x/README.md`. Write `**/README.md` for any depth. `forbidden` still matches a bare name at any depth. In all three lists a leading `**/` now includes the top level.
+
+### Two more mistakes in a standard are errors
+
+- Two path keys naming the same folder (`"a/"` and `"b/../a/"`). Every blanket rule ran on it twice.
+- A pattern in `paths.cross`. It validated, then failed in the run.
+
+### Smaller rule fixes
+
+- `link-integrity-v1` 1.4: `follow_chains = false` did nothing. It now judges only a link's first hop.
+- `mime-type-v1` 1.3: text starting with `BM`, `MZ` or `ID3` is text, not a bitmap, a program or an MP3.
+- `basename-sync-v1` 1.3: an excluded folder takes its contents with it, as in every other rule.
+- `folder-structure-v1` 1.2: total size counts a symlink itself, not its target.
+- `xdg-auto-folder-icon-v1` 1.3: `.directory` isn't counted as content. Setting an icon made an `empty = true` folder non-empty, so the next run could pick another one.
+
+### `fs-org-doc --output` into a missing folder
+
+An error message and exit code 2 instead of a traceback.
+
 ### A `--fix` run lists every change it tried
 
 In `~/.local/state/fs-org-kit/runs/` (see `fs_org_kit/run_record.py` for other systems), one file per run, its path printed at the end. It survives a timeout, which used to report only "timed out". Reasoning in [DESIGN.md](DESIGN.md).

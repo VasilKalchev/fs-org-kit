@@ -48,20 +48,33 @@ def entries_under(root: Path) -> list[tuple[str, str, bool]]:
     return found
 
 
-def matches(pattern: str, entries: list[tuple[str, str, bool]]) -> list[str]:
+def matches(pattern: str, entries: list[tuple[str, str, bool]], *, any_depth: bool) -> list[str]:
     """Every entry satisfying one pattern. A trailing slash restricts the
     match to directories - "build/" and "build" ask different questions,
-    and a file where a folder belongs is worth catching."""
+    and a file where a folder belongs is worth catching.
+
+    `any_depth` decides what a pattern without a slash means: a name
+    anywhere in the tree, or one directly inside the scanned path. A
+    leading "**/" asks for any depth, top level included, either way."""
     directories_only = pattern.endswith("/")
     bare = pattern.rstrip("/")
+    if bare.startswith("**/"):
+        bare = bare[3:]
+        any_depth = True
+        nested = "*/" + bare
+    else:
+        nested = bare
     hits = []
     for rel, name, is_dir in entries:
         if directories_only and not is_dir:
             continue
-        # Matched against the relative path, so "src/*.py" works, and
-        # against the bare name, so "*.pyc" catches one at any depth
-        # without needing a "**/" prefix.
-        if fnmatch.fnmatch(rel, bare) or fnmatch.fnmatch(name, bare):
+        # fnmatch's "*" crosses slashes, so a bare pattern is held to the
+        # name alone: "*.md" must not be satisfied by "docs/x.md"
+        if "/" in bare:
+            hit = fnmatch.fnmatch(rel, bare) or fnmatch.fnmatch(rel, nested)
+        else:
+            hit = fnmatch.fnmatch(name, bare) and (any_depth or rel == name)
+        if hit:
             hits.append(rel + ("/" if is_dir else ""))
     return hits
 
@@ -113,18 +126,18 @@ def main() -> int:
     entries = entries_under(root)
     problems: list[str] = []
 
-    missing_required = [p for p in tiers["required"] if not matches(p, entries)]
+    missing_required = [p for p in tiers["required"] if not matches(p, entries, any_depth=False)]
     if missing_required:
         problems.append(f"missing required: {summarize(missing_required)}")
 
     if report_suggested:
-        missing_suggested = [p for p in tiers["suggested"] if not matches(p, entries)]
+        missing_suggested = [p for p in tiers["suggested"] if not matches(p, entries, any_depth=False)]
         if missing_suggested:
             problems.append(f"missing suggested: {summarize(missing_suggested)}")
 
     present_forbidden: list[str] = []
     for pattern in tiers["forbidden"]:
-        present_forbidden.extend(matches(pattern, entries))
+        present_forbidden.extend(matches(pattern, entries, any_depth=True))
     if present_forbidden:
         problems.append(f"present but forbidden: {summarize(sorted(set(present_forbidden)))}")
 

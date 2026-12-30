@@ -71,7 +71,9 @@ def scan_tree(root: Path, exclude_globs: list):
             elif entry.is_file():
                 files += 1
                 try:
-                    total_size += entry.stat().st_size
+                    # a symlink's own size: its target may be outside the
+                    # tree, or counted already
+                    total_size += entry.stat(follow_symlinks=False).st_size
                 except OSError:
                     pass
         folder_stats.append((folder, items, files, folders))

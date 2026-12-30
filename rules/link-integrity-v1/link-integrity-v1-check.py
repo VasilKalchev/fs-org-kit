@@ -91,8 +91,10 @@ def check_symlink(link: Path, follow_chains: bool) -> tuple[str, str]:
             return BROKEN, f"symlink cycle via {raw}"
         seen.add(resolved)
         current = resolved
-        if not follow_chains:
-            break
+
+    if not follow_chains:
+        # Only the first hop is judged, but a cycle was still caught above
+        return (OK, "") if os.path.lexists(link.parent / raw) else (BROKEN, f"-> {raw}")
 
     try:
         exists = current.exists()

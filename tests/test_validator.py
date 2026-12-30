@@ -1280,6 +1280,36 @@ paths = ["a/"]
         errors = self.errors_at(issues, "paths.cross[0].paths")
         assert errors and "2 or more" in errors[0].message
 
+    def test_a_pattern_in_cross_paths_is_an_error(self, tmp_path):
+        """Nothing expands it, so the rule was handed a folder named "*"."""
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + self.ATTRIBUTES
+            + """
+[[paths.cross]]
+paths = ["a/*/", "b/"]
+"""
+            + BOILERPLATE_TAIL
+        )
+        issues, _ = validate(standard_toml, tmp_path)
+        errors = self.errors_at(issues, "paths.cross[0].paths")
+        assert errors and "a/*/" in errors[0].message
+
+    @pytest.mark.parametrize("other", ["b/../a/", "a", "~/usr/a/"])
+    def test_two_spellings_of_one_folder_are_an_error(self, tmp_path, other):
+        entries = "".join(
+            f'''
+[paths."{key}"]
+purpose = "x"
+group = {{lifecycle = "ongoing", origin = ["self"]}}
+'''
+            for key in ("a/", other, "c/")
+        )
+        issues, _ = validate(BOILERPLATE_HEAD + self.ATTRIBUTES + entries + BOILERPLATE_TAIL, tmp_path)
+        errors = [i for i in issues if i.level == "error"]
+        assert [i.location for i in errors] == [f'paths."{other}"']
+        assert "same folder" in errors[0].message
+
     def test_cross_written_as_a_table_is_reported(self, tmp_path):
         """[paths.cross] instead of [[paths.cross]] parses as a table."""
         standard_toml = (

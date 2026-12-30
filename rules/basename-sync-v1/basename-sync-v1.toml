@@ -1,4 +1,4 @@
-version = "1.2"
+version = "1.3"
 purpose = "Checks whether 2+ paths agree on which files exist by name (ignoring or comparing extensions) - e.g. a lossless library that should have a matching lossy mirror, or a not-processed/processed pair where the source should disappear once processed."
 severity = "warn"
 scope = "cross"
@@ -59,9 +59,10 @@ fixer_script = ""
 #              "opus"] to ignore cover art, playlists, etc. living
 #              alongside the audio files). Empty means every file counts.
 #
-# exclude - glob patterns (matched against each file's path relative to
-#           its own root) to ignore regardless of extension - e.g.
-#           ["cover.*", ".*", "*.log"].
+# exclude - glob patterns (matched against each item's path relative to
+#           its own root, or its bare name) to ignore regardless of
+#           extension - e.g. ["cover.*", ".*", "*.log"]. An excluded
+#           folder's contents are ignored too.
 #
 # fixer_script - path to a user-provided executable. Invoked once per
 #                violating stem as:

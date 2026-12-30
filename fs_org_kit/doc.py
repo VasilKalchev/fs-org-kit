@@ -649,7 +649,11 @@ def main(argv: list[str] | None = None) -> int:
         text = generate(data, validator, args.title)
 
     if args.output:
-        args.output.write_text(text, encoding="utf-8")
+        try:
+            args.output.write_text(text, encoding="utf-8")
+        except OSError as e:
+            print(f"error: can't write {args.output}: {e.strerror}", file=sys.stderr)
+            return 2
         print(f"wrote {args.output}", file=sys.stderr)
     else:
         sys.stdout.write(text)

@@ -102,6 +102,19 @@ class TestSymlinks:
         result = verdict(run_check({}, tmp_path))
         assert result["status"] == "violation"
 
+    def test_follow_chains_off_reports_only_the_link_that_dangles(self, tmp_path):
+        (tmp_path / "second").symlink_to(tmp_path / "gone.txt")
+        (tmp_path / "first").symlink_to(tmp_path / "second")
+        result = verdict(run_check({"follow_chains": False}, tmp_path))
+        assert result["status"] == "violation"
+        assert "second" in result["message"]
+        assert "first" not in result["message"]
+
+    def test_follow_chains_off_still_reports_a_cycle(self, tmp_path):
+        (tmp_path / "a").symlink_to(tmp_path / "b")
+        (tmp_path / "b").symlink_to(tmp_path / "a")
+        assert "cycle" in verdict(run_check({"follow_chains": False}, tmp_path))["message"]
+
     def test_symlink_cycle_is_reported(self, tmp_path):
         (tmp_path / "a").symlink_to(tmp_path / "b")
         (tmp_path / "b").symlink_to(tmp_path / "a")

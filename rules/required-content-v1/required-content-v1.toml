@@ -1,4 +1,4 @@
-version = "1.0"
+version = "1.1"
 purpose = "Checks a path for entries it must have, should have, or must not have - e.g. a project folder required to contain README.md and suggested to contain .git/."
 severity = "warn"
 scope = "single"
@@ -24,9 +24,11 @@ protocol_version = "1.0"
 # where a folder belongs is exactly the case worth catching. Without a
 # slash, either kind satisfies the entry.
 #
-# Globs match against paths relative to the scanned path, so "src/*.py"
-# and "**/*.tmp" both work; matching is also tried against the bare
-# entry name, so "*.pyc" catches one at any depth without a "**/" prefix.
+# A glob with a slash matches the path relative to the scanned path:
+# "src/*.py". Without one, the lists differ: `required` and `suggested`
+# look directly inside the scanned path, or a README.md somewhere in
+# node_modules/ would do, while `forbidden` catches the name at any
+# depth. A leading "**/" means any depth in all three: "**/README.md".
 #
 # `required` and `suggested` differ only in how the message reads, not
 # in whether they're reported - a suggestion nobody is told about isn't
