@@ -319,7 +319,7 @@ class TestCapabilitiesAreEnforced:
 
     def test_subprocess_granted(self, tmp_path):
         result = run_under_sandbox(
-            "import subprocess\nsubprocess.run(['/bin/true'])\nprint('ran')\n",
+            "import subprocess, sys\nsubprocess.run([sys.executable, '-c', ''], check=True)\nprint('ran')\n",
             Policy(subprocess=True),
             tmp_path,
         )

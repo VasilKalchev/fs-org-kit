@@ -34,7 +34,9 @@ class TestResolveKey:
         assert resolve_key(tmp_path, "area/inv/") == (tmp_path / "area/inv").resolve()
 
     def test_absolute_key_ignores_root(self, tmp_path):
-        assert resolve_key(tmp_path, "/etc/nginx/") == Path("/etc/nginx")
+        # resolved: /etc is itself a link on macOS, and Windows adds a drive
+        expected = (Path(tmp_path.anchor) / "etc/nginx").resolve()
+        assert resolve_key(tmp_path, "/etc/nginx/") == expected
 
     def test_home_relative_key_expands(self, tmp_path):
         assert resolve_key(tmp_path, "~/x/") == (Path.home() / "x").resolve()
@@ -47,7 +49,7 @@ class TestResolveKey:
         """Why every consumer goes through resolve_key: Python's path join
         drops the left operand entirely when the right is absolute, so an
         absolute key joined by hand lands somewhere other than intended."""
-        assert (tmp_path / "/etc/nginx") == Path("/etc/nginx")
+        assert (tmp_path / "/etc/nginx") == Path(tmp_path.anchor) / "etc/nginx"
 
     def test_plain_join_would_not_have_expanded_tilde(self, tmp_path):
         """The other half: `~` isn't magic to pathlib, so a home-relative
@@ -165,7 +167,7 @@ class TestValidatorOverlapAcrossTheRootBoundary:
         assert any("may match the same folder" in i.message for i in errors(issues))
 
     def test_two_spellings_of_the_same_outside_place_still_collide(self, tmp_path):
-        home = str(Path.home())
+        home = Path.home().as_posix()
         standard = BOILERPLATE_HEAD + entry("~/shared/*/") + entry(f"{home}/shared/*/") + BOILERPLATE_TAIL
         issues, _ = validate(standard, tmp_path)
         assert errors(issues) != []
@@ -194,7 +196,7 @@ class TestRunnerResolvesOutsideRootTargets:
         root = tmp_path / "root"
         root.mkdir()
 
-        std_text = BOILERPLATE_HEAD + self._entry_with_rule(f"{outside}/") + BOILERPLATE_TAIL
+        std_text = BOILERPLATE_HEAD + self._entry_with_rule(f"{outside.as_posix()}/") + BOILERPLATE_TAIL
         invocations = self._invocations(std_text, tmp_path, root)
         assert [inv.target_path for inv in invocations] == [outside]
 
@@ -203,7 +205,7 @@ class TestRunnerResolvesOutsideRootTargets:
         root.mkdir()
         gone = tmp_path / "not-there"
 
-        std_text = BOILERPLATE_HEAD + self._entry_with_rule(f"{gone}/") + BOILERPLATE_TAIL
+        std_text = BOILERPLATE_HEAD + self._entry_with_rule(f"{gone.as_posix()}/") + BOILERPLATE_TAIL
         assert self._invocations(std_text, tmp_path, root) == []
 
 

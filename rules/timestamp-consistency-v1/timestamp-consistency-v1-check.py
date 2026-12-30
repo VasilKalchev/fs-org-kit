@@ -102,12 +102,12 @@ def walk(
         parsed = parse_component(child.name)
         if parsed is None:
             if require_all:
-                violations.append((child.relative_to(root), "no recognizable timestamp in name"))
+                violations.append((child.relative_to(root).as_posix(), "no recognizable timestamp in name"))
             child_accumulated = accumulated
         else:
             child_accumulated, conflict = merge_check(accumulated, parsed)
             if conflict:
-                violations.append((child.relative_to(root), conflict))
+                violations.append((child.relative_to(root).as_posix(), conflict))
                 # keep descending with the OLD accumulated state, not the
                 # conflicting one - avoids re-reporting the same conflict
                 # for every single file under one bad folder

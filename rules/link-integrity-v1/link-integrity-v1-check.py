@@ -18,6 +18,7 @@ import argparse
 import fnmatch
 import json
 import os
+import re
 import shlex
 import shutil
 import struct
@@ -168,6 +169,8 @@ def check_url(url: str, base: Path) -> tuple[str, str]:
         target = unquote(parsed.path if parsed.scheme == "file" else url)
         if not target:
             return BROKEN, f"unusable URL {url!r}"
+        if parsed.scheme == "file" and re.match(r"/[A-Za-z]:", target):
+            target = target[1:]  # file:///C:/x names C:/x, not a folder "C:" under /
         return resolve_local(target, base), f"-> {target}"
     # http(s) and friends: counted, never judged - see the manifest.
     return UNVERIFIABLE, f"{parsed.scheme}: URL"

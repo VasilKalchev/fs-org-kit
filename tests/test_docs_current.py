@@ -89,6 +89,7 @@ def collected() -> Counter:
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
     if result.returncode != 0:
         pytest.fail(f"collection failed:\n{result.stdout}\n{result.stderr}")
@@ -132,7 +133,7 @@ class TestRuleInventory:
         mismatched = []
         for d in rule_dirs():
             manifest = d / f"{d.name}.toml"
-            declared = tomllib.loads(manifest.read_text())["version"].split(".")[0]
+            declared = tomllib.loads(manifest.read_text(encoding="utf-8"))["version"].split(".")[0]
             if f"v{declared}" != d.name.rsplit("-", 1)[-1]:
                 mismatched.append(d.name)
         assert not mismatched
@@ -140,7 +141,7 @@ class TestRuleInventory:
     def test_readme_states_the_real_rule_count(self):
         count = len(rule_dirs())
         word = NUMBER_WORDS[count]
-        text = README_MD.read_text()
+        text = README_MD.read_text(encoding="utf-8")
         assert f"{word} bundled rules" in text, f"README should say '{word} bundled rules'"
 
     def test_no_stale_rule_count_anywhere(self):
@@ -153,7 +154,7 @@ class TestRuleInventory:
         correct = NUMBER_WORDS[len(rule_dirs())]
         stale = []
         for path in [p for p in scanned_files() if p.suffix == ".md"]:
-            text = path.read_text()
+            text = path.read_text(encoding="utf-8")
             stale += [
                 f"{path.relative_to(REPO_ROOT)}: {w}"
                 for w in NUMBER_WORDS.values()
@@ -181,7 +182,7 @@ class TestRuleTemplates:
         counts - most of them should be, being optional."""
         missing = {}
         for directory in self.templates():
-            manifest = (directory / f"{directory.name}.toml").read_text()
+            manifest = (directory / f"{directory.name}.toml").read_text(encoding="utf-8")
             absent = sorted(field for field in MANIFEST_KEYS if field not in manifest)
             if absent:
                 missing[directory.name] = absent
@@ -198,7 +199,7 @@ class TestTestingMdCounts:
     AGGREGATE = re.compile(r"\((\d+) tests?, inside `rules/`\)")
 
     def claimed(self) -> dict[str, int]:
-        text = TESTING_MD.read_text()
+        text = TESTING_MD.read_text(encoding="utf-8")
         claims = {path: int(n) for n, path in self.HEADING.findall(text)}
         claims.update({path: int(n) for path, n in self.BULLET.findall(text)})
         return claims
@@ -211,12 +212,12 @@ class TestTestingMdCounts:
 
     def test_bundled_aggregate_is_correct(self, collected):
         actual = sum(n for path, n in collected.items() if path.startswith("rules/"))
-        stated = self.AGGREGATE.findall(TESTING_MD.read_text())
+        stated = self.AGGREGATE.findall(TESTING_MD.read_text(encoding="utf-8"))
         assert stated, "TESTING.md should state a total for the bundled rule tests"
         assert [int(s) for s in stated] == [actual] * len(stated)
 
     def test_every_test_file_is_documented(self, collected):
-        text = TESTING_MD.read_text()
+        text = TESTING_MD.read_text(encoding="utf-8")
         undocumented = {path for path in collected if path not in text}
         assert not undocumented
 
@@ -230,7 +231,7 @@ class TestDocReferences:
     def test_markdown_links_resolve(self):
         broken = []
         for md in [p for p in scanned_files() if p.suffix == ".md"]:
-            for target in self.LINK.findall(md.read_text()):
+            for target in self.LINK.findall(md.read_text(encoding="utf-8")):
                 if target.startswith(("http://", "https://")):
                     continue
                 if not (md.parent / target).exists():
@@ -243,7 +244,7 @@ class TestDocReferences:
         for path in scanned_files():
             if path.name in HISTORICAL:
                 continue
-            for name in set(self.DOC_MENTION.findall(path.read_text())):
+            for name in set(self.DOC_MENTION.findall(path.read_text(encoding="utf-8"))):
                 if not (DOC_DIR / name).exists():
                     broken.append(f"{path.relative_to(REPO_ROOT)} -> doc/{name}")
         assert not broken

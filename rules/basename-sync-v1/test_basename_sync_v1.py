@@ -188,7 +188,7 @@ sys.exit(1 if "{fail_on}" in args.stem else 0)
 
         capture_script = tmp_path / "capture.py"
         capture_file = tmp_path / "captured.json"
-        capture_script.write_text(f'''#!/usr/bin/env python3
+        capture_script.write_text(f"""#!/usr/bin/env python3
 import argparse, json, sys
 p = argparse.ArgumentParser()
 p.add_argument("--mode", required=True)
@@ -196,10 +196,10 @@ p.add_argument("--stem", required=True)
 p.add_argument("--present", required=True)
 p.add_argument("--missing", required=True)
 args = p.parse_args()
-with open("{capture_file}", "w") as f:
+with open({str(capture_file)!r}, "w") as f:
     json.dump({{"mode": args.mode, "stem": args.stem, "present": json.loads(args.present), "missing": json.loads(args.missing)}}, f)
 sys.exit(0)
-''')
+""")
         capture_script.chmod(0o755)
 
         run(FIX_SCRIPT, {"mode": "shared", "fixer_script": str(capture_script)}, a, b, fix=True)
