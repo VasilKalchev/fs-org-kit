@@ -80,20 +80,16 @@ class TestPolicyForInvocation:
     """What each kind of invocation is entitled to."""
 
     def test_checker_gets_no_target_or_root(self, tmp_path):
-        """"Checkers never write" was a documented convention with nothing
+        """ "Checkers never write" was a documented convention with nothing
         enforcing it; this is what enforcing it looks like."""
-        policy = Policy.for_invocation(
-            set(), is_fix=False, targets=[tmp_path / "t"], root_dir=tmp_path, cache_dir=None
-        )
+        policy = Policy.for_invocation(set(), is_fix=False, targets=[tmp_path / "t"], root_dir=tmp_path, cache_dir=None)
         assert str(tmp_path) not in policy.writable
         assert str(tmp_path / "t") not in policy.writable
 
     def test_checker_still_gets_its_cache(self, tmp_path):
         """duplicate-files-v1 is a checker that has to persist hashes."""
         cache = tmp_path / "cache"
-        policy = Policy.for_invocation(
-            set(), is_fix=False, targets=[], root_dir=tmp_path, cache_dir=cache
-        )
+        policy = Policy.for_invocation(set(), is_fix=False, targets=[], root_dir=tmp_path, cache_dir=cache)
         assert str(cache.resolve()) in policy.writable
 
     def test_temp_dir_is_always_writable(self):
@@ -102,9 +98,7 @@ class TestPolicyForInvocation:
 
     def test_fixer_gets_root_and_targets(self, tmp_path):
         target = tmp_path / "t"
-        policy = Policy.for_invocation(
-            set(), is_fix=True, targets=[target], root_dir=tmp_path, cache_dir=None
-        )
+        policy = Policy.for_invocation(set(), is_fix=True, targets=[target], root_dir=tmp_path, cache_dir=None)
         assert str(tmp_path.resolve()) in policy.writable
         assert str(target.resolve()) in policy.writable
 
@@ -112,9 +106,7 @@ class TestPolicyForInvocation:
         """A target outside root is exactly the case root alone can't cover."""
         root = tmp_path / "root"
         outside = tmp_path / "elsewhere"
-        policy = Policy.for_invocation(
-            set(), is_fix=True, targets=[outside], root_dir=root, cache_dir=None
-        )
+        policy = Policy.for_invocation(set(), is_fix=True, targets=[outside], root_dir=root, cache_dir=None)
         assert str(outside.resolve()) in policy.writable
 
     def test_round_trips_through_json(self, tmp_path):
@@ -132,12 +124,9 @@ class TestPolicyForInvocation:
 
 
 class TestWritesAreBlocked:
-
     def test_write_outside_the_policy_is_blocked(self, tmp_path):
         target = tmp_path / "forbidden.txt"
-        result = run_under_sandbox(
-            f"open({str(target)!r}, 'w').write('x')\n", Policy(), tmp_path
-        )
+        result = run_under_sandbox(f"open({str(target)!r}, 'w').write('x')\n", Policy(), tmp_path)
         assert result.returncode != 0
         assert "sandbox: blocked" in result.stderr
         assert not target.exists()
@@ -148,7 +137,8 @@ class TestWritesAreBlocked:
         target = allowed / "f.txt"
         result = run_under_sandbox(
             f"open({str(target)!r}, 'w').write('x')\nprint('{{}}')\n",
-            writable_policy(allowed), tmp_path,
+            writable_policy(allowed),
+            tmp_path,
         )
         assert result.returncode == 0, result.stderr
         assert target.read_text() == "x"
@@ -156,9 +146,7 @@ class TestWritesAreBlocked:
     def test_reads_are_never_blocked(self, tmp_path):
         source = tmp_path / "readable.txt"
         source.write_text("content")
-        result = run_under_sandbox(
-            f"print(open({str(source)!r}).read())\n", Policy(), tmp_path
-        )
+        result = run_under_sandbox(f"print(open({str(source)!r}).read())\n", Policy(), tmp_path)
         assert result.returncode == 0, result.stderr
         assert "content" in result.stdout
 
@@ -168,7 +156,8 @@ class TestWritesAreBlocked:
         target = tmp_path / "viaosopen.txt"
         result = run_under_sandbox(
             f"import os\nos.close(os.open({str(target)!r}, os.O_WRONLY | os.O_CREAT))\n",
-            Policy(), tmp_path,
+            Policy(),
+            tmp_path,
         )
         assert result.returncode != 0
         assert "sandbox: blocked" in result.stderr
@@ -197,7 +186,8 @@ class TestWritesAreBlocked:
         outside = tmp_path / "escaped.txt"
         result = run_under_sandbox(
             f"import os\nos.rename({str(source)!r}, {str(outside)!r})\n",
-            writable_policy(allowed), tmp_path,
+            writable_policy(allowed),
+            tmp_path,
         )
         assert result.returncode != 0
         assert not outside.exists()
@@ -210,7 +200,8 @@ class TestWritesAreBlocked:
         outside = tmp_path / "escaped.txt"
         result = run_under_sandbox(
             f"import shutil\nshutil.move({str(source)!r}, {str(outside)!r})\n",
-            writable_policy(allowed), tmp_path,
+            writable_policy(allowed),
+            tmp_path,
         )
         assert result.returncode != 0
         assert not outside.exists()
@@ -226,9 +217,7 @@ class TestWritesAreBlocked:
         (allowed / "escape").symlink_to(outside_dir)
 
         target = allowed / "escape" / "f.txt"
-        result = run_under_sandbox(
-            f"open({str(target)!r}, 'w').write('x')\n", writable_policy(allowed), tmp_path
-        )
+        result = run_under_sandbox(f"open({str(target)!r}, 'w').write('x')\n", writable_policy(allowed), tmp_path)
         assert result.returncode != 0
         assert not (outside_dir / "f.txt").exists()
 
@@ -236,19 +225,22 @@ class TestWritesAreBlocked:
         target = tmp_path / "anywhere.txt"
         result = run_under_sandbox(
             f"open({str(target)!r}, 'w').write('x')\nprint('{{}}')\n",
-            Policy(unrestricted_writes=True), tmp_path,
+            Policy(unrestricted_writes=True),
+            tmp_path,
         )
         assert result.returncode == 0, result.stderr
         assert target.exists()
 
 
 class TestCapabilitiesAreEnforced:
-
-    @pytest.mark.parametrize("body,needle", [
-        ("import socket; socket.getaddrinfo('example.invalid', 80)", "network"),
-        ("import subprocess; subprocess.run(['/bin/true'])", "another process"),
-        ("import ctypes; ctypes.CDLL(None)", "native"),
-    ])
+    @pytest.mark.parametrize(
+        "body,needle",
+        [
+            ("import socket; socket.getaddrinfo('example.invalid', 80)", "network"),
+            ("import subprocess; subprocess.run(['/bin/true'])", "another process"),
+            ("import ctypes; ctypes.CDLL(None)", "native"),
+        ],
+    )
     def test_blocked_by_default(self, tmp_path, body, needle):
         result = run_under_sandbox(body + "\n", Policy(), tmp_path)
         assert result.returncode != 0
@@ -260,7 +252,8 @@ class TestCapabilitiesAreEnforced:
             "try: socket.getaddrinfo('example.invalid', 80)\n"
             "except OSError: pass\n"
             "print('reached-the-end')\n",
-            Policy(network=True), tmp_path,
+            Policy(network=True),
+            tmp_path,
         )
         assert result.returncode == 0, result.stderr
         assert "reached-the-end" in result.stdout
@@ -268,14 +261,14 @@ class TestCapabilitiesAreEnforced:
     def test_subprocess_granted(self, tmp_path):
         result = run_under_sandbox(
             "import subprocess\nsubprocess.run(['/bin/true'])\nprint('ran')\n",
-            Policy(subprocess=True), tmp_path,
+            Policy(subprocess=True),
+            tmp_path,
         )
         assert result.returncode == 0, result.stderr
         assert "ran" in result.stdout
 
 
 class TestViolationsCannotBeSwallowed:
-
     def test_except_exception_does_not_catch_a_violation(self, tmp_path):
         """Rule scripts routinely wrap their work in `except Exception` to
         turn a crash into a clean exit. A violation caught by that handler
@@ -286,7 +279,8 @@ class TestViolationsCannotBeSwallowed:
             f"    open({str(target)!r}, 'w').write('x')\n"
             "except Exception:\n"
             '    print(\'{"status": "ok"}\')\n',
-            Policy(), tmp_path,
+            Policy(),
+            tmp_path,
         )
         assert result.returncode != 0
         assert '"status": "ok"' not in result.stdout
@@ -301,7 +295,8 @@ class TestViolationsCannotBeSwallowed:
             f"    open({str(target)!r}, 'w').write('x')\n"
             "except BaseException:\n"
             '    print(\'{"status": "ok"}\')\n',
-            Policy(), tmp_path,
+            Policy(),
+            tmp_path,
         )
         assert result.returncode != 0
         assert "suppressed" in result.stderr
@@ -314,7 +309,9 @@ class TestScriptSemanticsArePreserved:
     def test_argv_reaches_the_script(self, tmp_path):
         result = run_under_sandbox(
             "import sys, json\nprint(json.dumps(sys.argv[1:]))\n",
-            Policy(), tmp_path, args=["--path", "/p", "--params", "{}"],
+            Policy(),
+            tmp_path,
+            args=["--path", "/p", "--params", "{}"],
         )
         assert json.loads(result.stdout) == ["--path", "/p", "--params", "{}"]
 
@@ -327,9 +324,7 @@ class TestScriptSemanticsArePreserved:
         the way direct execution does. staleness-v1 imports a _shared
         module beside it, and broke on exactly this."""
         (tmp_path / "_helper.py").write_text("VALUE = 'imported'\n")
-        result = run_under_sandbox(
-            "from _helper import VALUE\nprint(VALUE)\n", Policy(), tmp_path
-        )
+        result = run_under_sandbox("from _helper import VALUE\nprint(VALUE)\n", Policy(), tmp_path)
         assert result.returncode == 0, result.stderr
         assert "imported" in result.stdout
 
@@ -352,24 +347,19 @@ class TestScriptSemanticsArePreserved:
 
 
 class TestPolicyEdges:
-
     def test_a_filesystem_anchor_covers_everything_beneath_it(self, tmp_path):
-        """"/" (or "C:\\") already ends in a separator - appending another
+        """ "/" (or "C:\\") already ends in a separator - appending another
         used to make nothing beneath it match."""
         anchor = os.path.realpath(tmp_path.anchor)
         target = tmp_path / "out.txt"
-        result = run_under_sandbox(
-            f"open({str(target)!r}, 'w').write('x')\n", Policy(writable=(anchor,)), tmp_path
-        )
+        result = run_under_sandbox(f"open({str(target)!r}, 'w').write('x')\n", Policy(writable=(anchor,)), tmp_path)
         assert result.returncode == 0, result.stderr
         assert target.read_text() == "x"
 
     def test_sqlite_outside_the_policy_is_blocked(self, tmp_path):
         """sqlite3 opens its file from C, without an `open` event."""
         database = tmp_path / "elsewhere.sqlite3"
-        result = run_under_sandbox(
-            f"import sqlite3\nsqlite3.connect({str(database)!r})\n", Policy(), tmp_path
-        )
+        result = run_under_sandbox(f"import sqlite3\nsqlite3.connect({str(database)!r})\n", Policy(), tmp_path)
         assert result.returncode != 0
         assert "sqlite3.connect" in result.stderr
         assert not database.exists()

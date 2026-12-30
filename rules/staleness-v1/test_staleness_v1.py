@@ -111,7 +111,6 @@ class TestActiveMode:
 
 
 class TestEffectiveTimestamp:
-
     def test_a_folder_is_judged_by_the_newest_file_inside_it(self, tmp_path):
         """A folder's own mtime only tracks its direct listing changing,
         so a deep edit has to be what counts - otherwise an actively-used
@@ -161,7 +160,6 @@ class TestEffectiveTimestamp:
 
 
 class TestThreshold:
-
     @pytest.mark.parametrize("threshold, days_that_violate", [("30d", 40), ("2w", 20), ("3m", 100)])
     def test_duration_units(self, tmp_path, threshold, days_that_violate):
         old_file(tmp_path, "x.txt", days_that_violate)
@@ -177,7 +175,6 @@ class TestThreshold:
 
 
 class TestExclude:
-
     def test_exclude_matches_a_direct_childs_own_name(self, tmp_path):
         """Unlike the recursive rules, this one only ever sees direct
         children, so the globs are name-based, not relative-path-based."""
@@ -195,7 +192,6 @@ class TestExclude:
 
 
 class TestMessage:
-
     def test_names_the_mode_and_threshold(self, tmp_path):
         old_file(tmp_path, "x.txt", 300)
         assert "'stale' threshold of 90d" in message(run(CHECK_SCRIPT, {"mode": "stale", "threshold": "90d"}, tmp_path))
@@ -218,7 +214,6 @@ class TestMessage:
 
 
 class TestFixer:
-
     def _setup(self, tmp_path: Path) -> tuple[Path, Path]:
         active = tmp_path / "active"
         archive = tmp_path / "_arch"
@@ -244,7 +239,7 @@ class TestFixer:
         assert (active / "fresh.txt").is_file()
 
     def test_a_relative_destination_resolves_against_the_paths_parent(self, tmp_path):
-        """"_arch" means the sibling archive folder, not a subfolder of
+        """ "_arch" means the sibling archive folder, not a subfolder of
         the path being swept."""
         active, archive = self._setup(tmp_path)
         old_file(active, "forgotten.txt", 300)
@@ -295,8 +290,10 @@ class TestFixer:
         active, _ = self._setup(tmp_path)
         old_file(active, "forgotten.txt", 300)
         params = {
-            "mode": "stale", "threshold": "90d",
-            "destination": "nowhere/deeper", "create_destination": True,
+            "mode": "stale",
+            "threshold": "90d",
+            "destination": "nowhere/deeper",
+            "create_destination": True,
         }
         assert status(run(FIX_SCRIPT, params, active, fix=True)) == "fixed"
         assert (tmp_path / "nowhere" / "deeper" / "forgotten.txt").is_file()
@@ -310,13 +307,15 @@ class TestFixer:
         assert status(run(FIX_SCRIPT, params, active, fix=True)) == "ok"
 
     def test_a_dated_destination_files_under_the_current_year(self, tmp_path):
-        """"_arch/%Y" is what keeps an archive "separated by year" from
+        """ "_arch/%Y" is what keeps an archive "separated by year" from
         being undermined by its own fixer."""
         active, archive = self._setup(tmp_path)
         old_file(active, "forgotten.txt", 300)
         params = {
-            "mode": "stale", "threshold": "90d",
-            "destination": "_arch/%Y", "create_destination": True,
+            "mode": "stale",
+            "threshold": "90d",
+            "destination": "_arch/%Y",
+            "create_destination": True,
         }
         assert status(run(FIX_SCRIPT, params, active, fix=True)) == "fixed"
         assert (archive / time.strftime("%Y") / "forgotten.txt").is_file()
@@ -361,7 +360,6 @@ class TestFixer:
 
 
 class TestArguments:
-
     def test_checker_rejects_fix_and_points_at_the_fixer(self, tmp_path):
         result = run(CHECK_SCRIPT, {"mode": "stale", "threshold": "90d"}, tmp_path, fix=True)
         assert result.returncode != 0
@@ -418,13 +416,13 @@ class TestArguments:
     def test_malformed_params_json_is_broken(self, tmp_path):
         result = subprocess.run(
             [sys.executable, str(CHECK_SCRIPT), "--path", str(tmp_path), "--params", "{not json"],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
         )
         assert result.returncode != 0
 
 
 class TestDanglingLinks:
-
     @pytest.mark.skipif(sys.platform == "win32", reason="symlink creation needs privileges on Windows")
     def test_a_dangling_symlink_is_judged_by_the_link_itself(self, tmp_path):
         """Its target has no timestamp to read - one stale link used to
