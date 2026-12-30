@@ -271,6 +271,15 @@ class TestSniffingEdges:
         (tmp_path / "IMG_0001.heic").write_bytes(b"\x00\x00\x00\x18" + b"ftyp" + b"heic" + b"\x00" * 12)
         assert status(run_check({"allowed": ["image/heic"]}, tmp_path)) == "ok"
 
+    @pytest.mark.parametrize("text", ["BMW service history", "MZ is a prefix", "ID3 tags explained"])
+    def test_text_opening_like_a_short_signature_is_text(self, tmp_path, text):
+        (tmp_path / "notes.txt").write_text(text)
+        assert status(run_check({"allowed": ["text/plain"]}, tmp_path)) == "ok"
+
+    def test_a_bitmap_is_still_a_bitmap(self, tmp_path):
+        (tmp_path / "a.bmp").write_bytes(b"BM\x46\x00\x00\x00" + b"\x00" * 4 + b"\x36\x00\x00\x00\x28\x00\x00\x00")
+        assert status(run_check({"allowed": ["image/bmp"]}, tmp_path)) == "ok"
+
     def test_excluding_a_folder_prunes_its_contents(self, tmp_path):
         (tmp_path / "vendor").mkdir()
         (tmp_path / "vendor" / "doc.pdf").write_bytes(PDF)

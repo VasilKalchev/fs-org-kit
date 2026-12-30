@@ -104,7 +104,10 @@ doc/DESIGN.md.
 - a rule attached under `paths."<key>".rules` where `[paths."<key>"]`
   itself was never declared (no own content, no `inherit`) is an
   error - an orphaned attachment, not an under-filled-out entry
-- `paths.cross[i].paths` must be a non-empty list of strings
+- two literal `[paths."..."]` keys can't name the same folder (`"a/"` and
+  `"b/../a/"`)
+- `paths.cross[i].paths` must list 2 or more folders, and none can be a
+  pattern: nothing expands one there
 
 ### Pattern-key overlap
 

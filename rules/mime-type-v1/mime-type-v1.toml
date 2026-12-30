@@ -1,4 +1,4 @@
-version = "1.2"
+version = "1.3"
 purpose = "Checks each file's ACTUAL type, sniffed from its content (magic bytes), against an allowed or disallowed list of MIME types - catches mislabeled files that file-extensions-v1 can't (a .txt that's actually a PNG, an .exe renamed to .jpg)."
 severity = "error"
 scope = "single"

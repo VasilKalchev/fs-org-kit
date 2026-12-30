@@ -66,6 +66,32 @@ class TestRequired:
         assert verdict(run_check({"required": ["src/setup.py"]}, project))["status"] == "violation"
 
 
+class TestDepth:
+    def test_a_buried_entry_does_not_satisfy_a_bare_name(self, tmp_path):
+        project = make_project(tmp_path, readme=False, git=False)
+        (project / "node_modules" / "x" / ".git").mkdir(parents=True)
+        (project / "node_modules" / "x" / "README.md").write_text("x")
+        result = verdict(run_check(PROJECT_POLICY, project))
+        assert "missing required: README.md" in result["message"]
+        assert "missing suggested: .git/" in result["message"]
+
+    def test_a_bare_glob_does_not_reach_into_folders(self, tmp_path):
+        project = make_project(tmp_path)
+        assert verdict(run_check({"required": ["*.py"]}, project))["status"] == "violation"
+
+    def test_a_double_star_prefix_means_any_depth(self, tmp_path):
+        """The top level included, which fnmatch alone wouldn't match."""
+        project = make_project(tmp_path)
+        assert verdict(run_check({"required": ["**/main.py", "**/README.md"]}, project))["status"] == "ok"
+        assert verdict(run_check({"required": ["**/setup.py"]}, project))["status"] == "violation"
+        assert verdict(run_check({"required": ["**/src/main.py"]}, project))["status"] == "ok"
+        assert verdict(run_check({"required": ["**/src/main.py"]}, tmp_path))["status"] == "ok"
+
+    def test_a_double_star_prefix_forbids_the_top_level_too(self, tmp_path):
+        project = make_project(tmp_path)
+        assert "README.md" in verdict(run_check({"forbidden": ["**/*.md"]}, project))["message"]
+
+
 class TestSuggested:
     def test_missing_suggestion_is_reported_separately(self, tmp_path):
         project = make_project(tmp_path, git=False)

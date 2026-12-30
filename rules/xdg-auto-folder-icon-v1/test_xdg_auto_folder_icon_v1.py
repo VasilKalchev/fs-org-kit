@@ -132,6 +132,26 @@ class TestContentMatching:
         assert "hollow" in result["message"]
         assert "full" not in result["message"]
 
+    def test_setting_an_icon_does_not_change_what_matches(self, tmp_path):
+        """The .directory it writes used to make an empty folder non-empty
+        and lower a ratio."""
+        (tmp_path / "hollow").mkdir()
+        gallery = tmp_path / "gallery"
+        gallery.mkdir()
+        for name in ("a.png", "b.png", "c.png", "d.txt", "e.txt"):
+            (gallery / name).write_bytes(b"x")
+        params = {
+            "match": [
+                {"empty": True, "icon": "folder-{color}-empty"},
+                {"contains_any": ["*.png"], "ratio": 0.6, "icon": "folder-{color}-images"},
+                {"name": ".", "icon": "folder-{color}-other"},
+            ]
+        }
+        assert verdict(run_fix(params, tmp_path))["status"] == "fixed"
+        assert icon_of(tmp_path / "hollow") == "folder-blue-empty"
+        assert icon_of(gallery) == "folder-blue-images"
+        assert verdict(run_check(params, tmp_path))["status"] == "ok"
+
     def test_conditions_in_one_entry_are_anded(self, tmp_path):
         project = tmp_path / "project"
         project.mkdir()

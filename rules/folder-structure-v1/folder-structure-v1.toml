@@ -1,4 +1,4 @@
-version = "1.1"
+version = "1.2"
 purpose = "Checks the shape of a folder: how many items/files/folders sit directly inside it, how deeply nested its subfolders go, and how much space it takes up on disk - catches a folder that's become a dumping ground, or an over-engineered nest of near-empty subfolders."
 severity = "warn"
 scope = "single"
@@ -44,7 +44,8 @@ exclude = []
 #                             --path, recursive (--path itself is
 #                             depth 0, its direct subfolders depth 1)
 # max_size / min_size       - total size of everything under --path,
-#                             recursive. Same duration/size value
+#                             recursive; a symlink counts as itself, not
+#                             as its target. Same duration/size value
 #                             format as elsewhere in this project:
 #                             <n><unit>, binary units - 500MiB, 10GiB,
 #                             1TiB (also accepts a bare integer number

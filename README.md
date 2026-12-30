@@ -136,6 +136,9 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
+The `-e` is required: the bundled rules are read from this checkout, not
+copied into the install.
+
 A virtualenv isn't required, but the runner invokes every rule script
 with the interpreter it's running under, so whatever environment you
 install into is also where a rule's dependencies need to live.

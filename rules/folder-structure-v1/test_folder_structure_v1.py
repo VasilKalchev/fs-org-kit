@@ -148,6 +148,15 @@ class TestTraversalSafety:
         assert result.returncode == 0, result.stderr
         assert json.loads(result.stdout)["status"] == "ok"
 
+    @pytest.mark.skipif(sys.platform == "win32", reason="symlink creation needs privileges on Windows")
+    def test_a_symlinks_target_is_not_counted_in_size(self, tmp_path):
+        (tmp_path / "big.bin").write_bytes(b"x" * 5000)
+        scanned = tmp_path / "scanned"
+        scanned.mkdir()
+        (scanned / "link").symlink_to(tmp_path / "big.bin")
+        result = run_check({"max_size": "4KiB"}, scanned)
+        assert json.loads(result.stdout)["status"] == "ok"
+
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
