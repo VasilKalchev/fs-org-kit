@@ -212,6 +212,17 @@ class TestWritesAreBlocked:
         assert result.returncode != 0
         assert not outside.exists()
 
+    def test_copy2_out_of_the_policy_is_blocked(self, tmp_path):
+        """On Windows this is one native call with an audit event of its
+        own, which went unwatched."""
+        source, outside = tmp_path / "f.txt", tmp_path / "escaped.txt"
+        source.write_text("x")
+        body = f"import shutil\nshutil.copy2({str(source)!r}, {str(outside)!r})\n"
+        result = run_under_sandbox(body, Policy(), tmp_path)
+        assert result.returncode != 0
+        assert "sandbox: blocked" in result.stderr
+        assert not outside.exists()
+
     def test_symlink_escape_does_not_widen_the_policy(self, tmp_path):
         """A symlink inside a writable directory pointing out of it must not
         become a way to write out of it - which is why paths are compared

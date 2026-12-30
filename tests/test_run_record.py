@@ -10,6 +10,7 @@ Run with: python -m pytest tests/test_run_record.py -v
 
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -113,7 +114,10 @@ class TestWhatIsListed:
             "import subprocess\nfor _ in range(2): subprocess.run([sys.executable, '-c', '', 'some arg'], check=True)"
         )
         run_fixer(tmp_path, body, "--fix", manifest="[sandbox]\nsubprocess = true")
-        assert changes(state_dir) == [{"event": "program", "argv": [sys.executable, "-c", "", "some arg"]}] * 2
+        argv = [sys.executable, "-c", "", "some arg"]
+        if sys.platform == "win32":
+            argv = [subprocess.list2cmdline(argv)]
+        assert changes(state_dir) == [{"event": "program", "argv": argv}] * 2
 
     def test_a_blocked_change_is_not_listed(self, tmp_path, state_dir):
         outside = Path.home() / "fs-org-kit-test-must-not-exist"

@@ -294,6 +294,10 @@ _WRITE_EVENT_PATH_ARGS = {
     "shutil.move": (0, 1),
     "shutil.rmtree": (0,),
     "shutil.unpack_archive": (1,),
+    # Windows. shutil.copy2 is a single native call there since Python 3.12,
+    # which raises neither shutil.copyfile nor open.
+    "_winapi.CopyFile2": (1,),
+    "_winapi.CreateJunction": (1,),
 }
 
 # event -> position of the dir_fd belonging to each path argument above
@@ -318,6 +322,7 @@ _ENTRY_EVENTS = frozenset(
         "os.rename",
         "os.link",
         "os.symlink",
+        "_winapi.CreateJunction",
         "shutil.move",
         "shutil.rmtree",
     }
@@ -429,7 +434,7 @@ def _list_change(changes: ChangeList, event: str, args: tuple) -> None:
     if os.fsdecode(os.fspath(args[index])) in (*ALWAYS_WRITABLE_FILES, ":memory:"):
         return
     source = None
-    if event in ("os.link", "os.symlink"):
+    if event in ("os.link", "os.symlink", "_winapi.CreateJunction"):
         source = os.fsdecode(os.fspath(args[0]))
     elif index > 0 and _is_path(args[0]):
         source = _entry_path(_event_path(event, args, 0))

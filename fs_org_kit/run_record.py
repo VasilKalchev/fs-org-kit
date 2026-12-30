@@ -23,7 +23,7 @@ One JSON object per line. `event` is one of:
     delete, create, write, attributes
                  path
     link         path, target
-    program      argv
+    program      argv (on Windows a single string, the whole command line)
     result       time, status, message
 
 A copied or deleted folder is one line, without its contents. The rule's
@@ -138,6 +138,7 @@ _LISTED_AS = {
     "os.rename": "move",
     "shutil.copyfile": "copy",
     "shutil.copytree": "copy",
+    "_winapi.CopyFile2": "copy",
     "os.remove": "delete",
     "os.rmdir": "delete",
     "shutil.rmtree": "delete",
@@ -147,6 +148,7 @@ _LISTED_AS = {
     "sqlite3.connect": "write",
     "os.link": "link",
     "os.symlink": "link",
+    "_winapi.CreateJunction": "link",
     "os.chmod": "attributes",
     "os.chown": "attributes",
     "os.utime": "attributes",
