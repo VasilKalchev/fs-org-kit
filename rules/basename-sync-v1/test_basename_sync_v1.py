@@ -180,6 +180,40 @@ sys.exit(1 if "{fail_on}" in args.stem else 0)
         assert payload["status"] == "violation"
         assert "bad" in payload["message"]
 
+    @pytest.mark.parametrize("script", ["sub/fix.py", "./fix.py", "true", "python3"])
+    def test_a_relative_fixer_script_is_an_error(self, tmp_path, monkeypatch, script):
+        """`true` in the current folder used to pass the existence check,
+        then the installed program of that name ran and "fixed" it all.
+        Nothing violates here: a bad path shows on the first run."""
+        a, b = tmp_path / "a", tmp_path / "b"
+        a.mkdir()
+        b.mkdir()
+        (tmp_path / "sub").mkdir()
+        (tmp_path / script).touch()
+        monkeypatch.chdir(tmp_path)
+        result = run(FIX_SCRIPT, {"mode": "shared", "fixer_script": script}, a, b, fix=True)
+        assert result.returncode != 0
+        assert "absolute" in result.stderr
+
+    def test_a_missing_fixer_script_is_an_error(self, tmp_path):
+        a, b = tmp_path / "a", tmp_path / "b"
+        a.mkdir()
+        b.mkdir()
+        result = run(FIX_SCRIPT, {"mode": "shared", "fixer_script": str(tmp_path / "gone.py")}, a, b, fix=True)
+        assert result.returncode != 0
+        assert "not a file" in result.stderr
+
+    def test_a_home_relative_fixer_script_runs(self, tmp_path, monkeypatch):
+        a, b = tmp_path / "a", tmp_path / "b"
+        a.mkdir()
+        b.mkdir()
+        (a / "x.flac").touch()
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+        fixer = self._make_fake_script(tmp_path)
+        result = run(FIX_SCRIPT, {"mode": "shared", "fixer_script": f"~/{fixer.name}"}, a, b, fix=True)
+        assert json.loads(result.stdout)["status"] == "fixed", result.stderr
+
     def test_fixer_receives_present_and_missing_payload(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
         a.mkdir()

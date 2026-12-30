@@ -11,6 +11,18 @@ Four commands: `fs-org-validate`, `fs-org-run`, `fs-org-doc`,
 
 ## 0.5
 
+### `fs-org-doc --sections` and `--folder-links`
+
+`--sections paths,rules` renders only those sections, in that order; links into one left out become plain text. `--folder-links` gives each path entry a link that opens the folder. Without them the output is unchanged.
+
+### `basename-sync-v1` 1.4: `fixer_script` must be an absolute or `~` path (**behavior change**)
+
+A relative path depended on where the run was started, and a bare name could start an installed program of the same name and report its success as a fix. `~` was never expanded. A bad path is now an error on the first run, with or without anything to fix.
+
+### `staleness-v1` 1.4 can archive outside `root`
+
+To the trash or another disk, as its documentation promised. The sandbox blocked it. It now declares `unrestricted_writes`, as `transfer-v1` does.
+
 ### `required-content-v1` 1.1: a bare name means the top level (**behavior change**)
 
 `required` and `suggested` entries without a slash now look only directly inside the scanned path. `README.md` used to be satisfied by `node_modules/x/README.md`. Write `**/README.md` for any depth. `forbidden` still matches a bare name at any depth. In all three lists a leading `**/` now includes the top level.

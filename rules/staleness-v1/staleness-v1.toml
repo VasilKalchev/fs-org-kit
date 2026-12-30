@@ -1,8 +1,14 @@
-version = "1.3"
+version = "1.4"
 purpose = "Checks each direct child of a path against an age threshold - either flagging things that have gone stale (mode=\"stale\", for active folders that should stay current) or things that are unexpectedly active (mode=\"active\", for archive folders that shouldn't be seeing new activity)."
 severity = "warn"
 scope = "single"
 protocol_version = "1.0"
+
+# `destination` may be the system trash or another disk, which the runner
+# can't tell from the standard: it is a param like any other. So the fixer
+# is not held to root and its target. It writes to `destination` only.
+[sandbox]
+unrestricted_writes = true
 
 [params]
 names = ["mode", "threshold", "basis", "destination", "create_destination", "exclude"]

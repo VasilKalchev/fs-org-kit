@@ -8,6 +8,7 @@ Usage:
     python -m fs_org_kit.doc path/to/your-file.toml
     python -m fs_org_kit.doc path/to/your-file.toml --output docs/standard.md
     python -m fs_org_kit.doc path/to/your-file.toml --for .
+    python -m fs_org_kit.doc path/to/your-file.toml --sections paths,rules --folder-links
 
 Documents the RESOLVED standard, not the raw TOML - an inherited
 `purpose` shows up with its actual value. This reuses fs_org_kit.validator
@@ -25,10 +26,15 @@ corrupt piped stdout.
 `--for FOLDER` prints, as plain text, only the entry describing FOLDER:
 its own if it has one, else its nearest described parent's.
 
+`--sections` picks the sections and their order; a link into one left out
+becomes plain text. `--folder-links` gives each path entry a link that
+opens the folder.
+
 Exit codes:
     0  generated fine
     1  --for: no entry describes the folder or any of its parents
-    2  the standard is unreadable or has validation errors
+    2  the standard is unreadable or has validation errors, the arguments
+       are wrong, or the output can't be written
 """
 
 from __future__ import annotations
@@ -36,6 +42,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -89,10 +96,6 @@ def slug_for(title: str) -> str:
     return re.sub(r"\s+", "%20", text)
 
 
-def link(text: str, slug: str | None) -> str:
-    return f"[{text}](#{slug})" if slug else text
-
-
 def cell(text: object) -> str:
     """A standard's prose made safe for one Markdown table cell (or list
     item): a `|` would end the cell early, and a newline - natural in a
@@ -109,6 +112,7 @@ def cell(text: object) -> str:
 class RuleAttachmentSite:
     location_label: str
     location_slug: str | None
+    section: str  # the one location_slug is in
     reason: str
 
 
@@ -119,33 +123,33 @@ def collect_rule_sites(
 ) -> dict[str, list[RuleAttachmentSite]]:
     sites: dict[str, list[RuleAttachmentSite]] = {}
 
-    def add(rule_id: str, label: str, slug: str | None, inst: dict[str, Any]) -> None:
-        sites.setdefault(rule_id, []).append(RuleAttachmentSite(label, slug, inst.get("reason", "")))
+    def add(rule_id: str, label: str, slug: str | None, section: str, inst: dict[str, Any]) -> None:
+        sites.setdefault(rule_id, []).append(RuleAttachmentSite(label, slug, section, inst.get("reason", "")))
 
-    def add_raw_table(table: Any, label: str, slug: str | None) -> None:
+    def add_raw_table(table: Any, label: str, slug: str | None, section: str) -> None:
         for rule_id, instances in iter_rule_instances(table):
             for inst in instances:
                 if isinstance(inst, dict):
-                    add(rule_id, label, slug, inst)
+                    add(rule_id, label, slug, section, inst)
 
     for key, resolved in resolved_paths.items():
         for rule_id, attachments in resolved.rules.items():
             for a in attachments:
-                add(rule_id, key, slug_for(f"`{key}`"), a.instance)
+                add(rule_id, key, slug_for(f"`{key}`"), "paths", a.instance)
 
     paths = data.get("paths", {})
-    add_raw_table(paths.get("rules"), "every cataloged path (blanket)", None)
+    add_raw_table(paths.get("rules"), "every cataloged path (blanket)", None, "paths")
 
     for i, cross in enumerate(paths.get("cross", [])):
         if isinstance(cross, dict):
-            add_raw_table(cross.get("rules"), f"Cross-Path Set {i + 1}", slug_for(f"Set {i + 1}"))
+            add_raw_table(cross.get("rules"), f"Cross-Path Set {i + 1}", slug_for(f"Set {i + 1}"), "cross")
 
     for name, resolved in resolved_folders.items():
         for rule_id, attachments in resolved.rules.items():
             for a in attachments:
-                add(rule_id, f'folders.reserved."{name}"', slug_for(f"`{name}`"), a.instance)
+                add(rule_id, f'folders.reserved."{name}"', slug_for(f"`{name}`"), "folders", a.instance)
 
-    add_raw_table(data.get("folders", {}).get("rules"), "every folder under root (blanket)", None)
+    add_raw_table(data.get("folders", {}).get("rules"), "every folder under root (blanket)", None, "folders")
 
     return sites
 
@@ -156,7 +160,8 @@ def collect_rule_sites(
 
 
 class DocBuilder:
-    def __init__(self) -> None:
+    def __init__(self, sections: Sequence[str]) -> None:
+        self.sections = sections
         self.lines: list[str] = []
         self.toc_entries: list[tuple[int, str, str]] = []
 
@@ -171,6 +176,11 @@ class DocBuilder:
         nest path entries by directory depth (see _add_path_toc_tree)
         rather than one flat entry per heading level."""
         self.toc_entries.append((level, title, slug))
+
+    def link(self, text: str, slug: str | None, section: str) -> str:
+        """Plain text when there is nothing to link to, `section` being
+        left out of this document included."""
+        return f"[{text}](#{slug})" if slug and section in self.sections else text
 
     def line(self, text: str = "") -> None:
         self.lines.append(text)
@@ -245,7 +255,7 @@ def _render_attribute_table(b: DocBuilder, resolved: ResolvedEntry, spec: FieldS
     for name in spec.group_names:
         values = _string_values(resolved.group.get(name))
         if values:
-            linked = ", ".join(f"[`{v}`](#{slug_for('Enums')})" for v in values)
+            linked = ", ".join(b.link(f"`{v}`", slug_for("Enums"), "enums") for v in values)
             rows.append((_field_label(name), linked))
 
     if rows:
@@ -277,7 +287,7 @@ def _render_rule_table(b: DocBuilder, rows: list[tuple[str, str]], purposes: dic
     b.line("|---|---|---|")
     for rule_id, reason in rows:
         rule_slug = slug_for(f"`{rule_id}`")
-        b.line(f"| {link(f'`{rule_id}`', rule_slug)} | {cell(purposes.get(rule_id, ''))} | {cell(reason)} |")
+        b.line(f"| {b.link(f'`{rule_id}`', rule_slug, 'rules')} | {cell(purposes.get(rule_id, ''))} | {cell(reason)} |")
     b.line()
 
 
@@ -309,13 +319,19 @@ def render_paths(
     resolved_paths: dict[str, ResolvedEntry],
     spec: FieldSpec,
     purposes: dict[str, str],
+    link_root: Path | None,
 ) -> None:
+    """With `link_root` set, each entry links to its folder on disk under
+    it. A pattern has no one folder to open."""
     if not resolved_paths:
         return
     b.heading(2, "Paths", slug_for("Paths"))
     for key in sorted(resolved_paths.keys()):
         resolved = resolved_paths[key]
         b.heading(3, f"`{key}`", slug_for(f"`{key}`"), in_toc=False)
+        if link_root and not is_pattern(key):
+            b.line(f"[Open folder]({resolve_key(link_root, key).as_uri()})")
+            b.line()
         _render_attribute_table(b, resolved, spec)
         _render_rule_attachments(b, resolved, purposes)
     _add_path_toc_tree(b, list(resolved_paths.keys()))
@@ -333,7 +349,7 @@ def render_cross(b: DocBuilder, data: dict[str, Any], purposes: dict[str, str]) 
         b.heading(3, f"Set {i + 1}", slug_for(f"Set {i + 1}"))
         members = cross.get("paths", [])
         if members:
-            member_links = ", ".join(link(f"`{m}`", slug_for(f"`{m}`")) for m in members)
+            member_links = ", ".join(b.link(f"`{m}`", slug_for(f"`{m}`"), "paths") for m in members)
             b.line(f"**Members**: {member_links}")
             b.line()
 
@@ -387,7 +403,7 @@ def render_rules(
         b.line(f"**Attached at {len(sites)} location(s):**")
         b.line()
         for site in sorted(sites, key=lambda s: s.location_label):
-            b.line(f"- {link(f'`{site.location_label}`', site.location_slug)} - {cell(site.reason)}")
+            b.line(f"- {b.link(f'`{site.location_label}`', site.location_slug, site.section)} - {cell(site.reason)}")
         b.line()
 
 
@@ -482,8 +498,18 @@ def render_tags(b: DocBuilder, data: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------
 
 
-def generate(data: dict[str, Any], validator: Validator, title: str | None) -> str:
-    b = DocBuilder()
+# In the default order.
+SECTIONS = ("overview", "paths", "cross", "folders", "rules", "enums", "abbreviations", "tags")
+
+
+def generate(
+    data: dict[str, Any],
+    validator: Validator,
+    title: str | None,
+    sections: Sequence[str] = SECTIONS,
+    link_root: Path | None = None,
+) -> str:
+    b = DocBuilder(sections)
 
     meta = data.get("meta", {})
     doc_title = title or f"{Path(data.get('root', 'Standard')).name or 'Standard'} - fs-org-std"
@@ -491,16 +517,18 @@ def generate(data: dict[str, Any], validator: Validator, title: str | None) -> s
     sites_by_rule = collect_rule_sites(data, validator.resolved_paths, validator.resolved_folders)
     purposes = {rule_id: entry.purpose for rule_id, entry in validator.rule_catalog.items()}
 
-    # rendered in this fixed order so cross-references are always to a
-    # section that's either already rendered above, or will exist below
-    render_overview(b, data, validator.resolved_paths, validator.resolved_folders)
-    render_paths(b, validator.resolved_paths, validator.path_fields, purposes)
-    render_cross(b, data, purposes)
-    render_folders(b, data, validator.resolved_folders, validator.folder_fields, purposes)
-    render_rules(b, sites_by_rule, purposes)
-    render_enums(b, data)
-    render_abbreviations(b, data)
-    render_tags(b, data)
+    renderers = {
+        "overview": lambda: render_overview(b, data, validator.resolved_paths, validator.resolved_folders),
+        "paths": lambda: render_paths(b, validator.resolved_paths, validator.path_fields, purposes, link_root),
+        "cross": lambda: render_cross(b, data, purposes),
+        "folders": lambda: render_folders(b, data, validator.resolved_folders, validator.folder_fields, purposes),
+        "rules": lambda: render_rules(b, sites_by_rule, purposes),
+        "enums": lambda: render_enums(b, data),
+        "abbreviations": lambda: render_abbreviations(b, data),
+        "tags": lambda: render_tags(b, data),
+    }
+    for section in sections:
+        renderers[section]()
 
     body = "\n".join(b.lines)
     toc = "\n".join(b.render_toc())
@@ -598,6 +626,14 @@ def render_entry_text(match: FolderMatch) -> str:
 # ---------------------------------------------------------------------
 
 
+def parse_sections(text: str) -> list[str]:
+    names = [name.strip() for name in text.split(",")]
+    unknown = [name for name in names if name not in SECTIONS]
+    if unknown:
+        raise argparse.ArgumentTypeError(f"unknown section(s) {unknown}; known: {', '.join(SECTIONS)}")
+    return list(dict.fromkeys(names))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -615,9 +651,25 @@ def main(argv: list[str] | None = None) -> int:
         metavar="FOLDER",
         help="print only the entry describing FOLDER, or its nearest described parent, as plain text",
     )
+    parser.add_argument(
+        "--sections",
+        type=parse_sections,
+        default=None,
+        metavar="NAMES",
+        help=f"only these sections, comma-separated, in this order (default: {','.join(SECTIONS)})",
+    )
+    parser.add_argument(
+        "--folder-links", action="store_true", help="give each path entry a link that opens the folder on this computer"
+    )
     args = parser.parse_args(argv)
-    if args.folder and args.title:
-        parser.error("--title has no effect with --for")
+    if args.folder:
+        for flag, given in (
+            ("--title", args.title),
+            ("--sections", args.sections),
+            ("--folder-links", args.folder_links),
+        ):
+            if given:
+                parser.error(f"{flag} has no effect with --for")
     use_utf8_output()
 
     try:
@@ -637,16 +689,15 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
 
+    root_dir = resolve_key(args.path.resolve().parent, data["root"])
     if args.folder:
-        standard_dir = args.path.resolve().parent
-        root_dir = resolve_key(standard_dir, data["root"])
         matches = find_entries(args.folder, root_dir, validator)
         if not matches:
             print(f"no entry describes {args.folder.expanduser().resolve()} or any of its parents", file=sys.stderr)
             return 1
         text = "\n".join(render_entry_text(m) for m in matches)
     else:
-        text = generate(data, validator, args.title)
+        text = generate(data, validator, args.title, args.sections or SECTIONS, root_dir if args.folder_links else None)
 
     if args.output:
         try:

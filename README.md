@@ -82,6 +82,10 @@ To read one entry without leaving the folder it describes, use
 fs-org-doc ~/my-standard/fs-org-std.toml --for .
 ```
 
+`--sections paths,rules` leaves the other sections out, in the order you
+name them, and `--folder-links` gives each path a link that opens the
+folder.
+
 ### 2. You attach rules. It runs them.
 
 A rule is a small script that checks one specific thing - a naming
@@ -331,7 +335,7 @@ Installed by `pip install -e .`, or run any of them as
 |---|---|
 | `fs-org-validate` | checks a standard against the grammar and its own lint rules. Reads no filesystem |
 | `fs-org-run` | runs every attached rule against the real tree; `--fix` invokes fixers where they exist |
-| `fs-org-doc` | generates Markdown documentation from the standard; `--for <folder>` prints one folder's entry |
+| `fs-org-doc` | generates Markdown documentation from the standard; `--for <folder>` prints one folder's entry, `--sections` picks what is included, `--folder-links` links to the real folders |
 | `fs-org-cache` | lists and clears the on-disk cache a few rules keep between runs |
 
 The file being checked can be named anything - nothing in the tooling

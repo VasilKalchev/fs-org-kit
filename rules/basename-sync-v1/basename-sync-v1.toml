@@ -1,4 +1,4 @@
-version = "1.3"
+version = "1.4"
 purpose = "Checks whether 2+ paths agree on which files exist by name (ignoring or comparing extensions) - e.g. a lossless library that should have a matching lossy mirror, or a not-processed/processed pair where the source should disappear once processed."
 severity = "warn"
 scope = "cross"
@@ -64,7 +64,9 @@ fixer_script = ""
 #           extension - e.g. ["cover.*", ".*", "*.log"]. An excluded
 #           folder's contents are ignored too.
 #
-# fixer_script - path to a user-provided executable. Invoked once per
+# fixer_script - path to a user-provided executable, absolute or starting
+#                with `~`. A relative one is an error: it would depend on
+#                where the run was started. Invoked once per
 #                violating stem as:
 #                  <fixer_script> --mode <mode> --stem <stem>
 #                    --present '<json>' --missing '<json>'

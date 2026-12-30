@@ -781,6 +781,44 @@ allowed = ["jpg"]
         assert "BROKEN" not in out
         assert exit_code == 0  # skipped is not a failure
 
+    def test_staleness_archives_outside_root(self, tmp_path, capsys, monkeypatch):
+        """The trash, or another disk. The sandbox always allows the temp
+        folder, so that is moved out of the way first."""
+        temp = tmp_path / "temp"
+        temp.mkdir()
+        monkeypatch.setenv("TMPDIR", str(temp))
+        monkeypatch.setattr(tempfile, "tempdir", str(temp))
+        root, trash = tmp_path / "root", tmp_path / "trash"
+        (root / "projects").mkdir(parents=True)
+        trash.mkdir()
+        old = root / "projects" / "old.txt"
+        old.touch()
+        stale = time.time() - 200 * 86400
+        os.utime(old, (stale, stale))
+        std_path = self._write_standard(
+            root,
+            f"""
+[paths."projects/"]
+purpose = "Projects"
+
+[paths."projects/".group]
+lifecycle = "ongoing"
+origin = ["self"]
+
+[[paths."projects/".rules.staleness-v1]]
+reason = "r"
+
+[paths."projects/".rules.staleness-v1.params]
+mode = "stale"
+threshold = "90d"
+destination = "{trash.as_posix()}"
+""",
+        )
+        exit_code = main([str(std_path), "--fix", "--no-color"])
+        assert exit_code == 0, capsys.readouterr().out
+        assert (trash / "old.txt").exists()
+        assert not old.exists()
+
 
 class TestScriptOutputShape:
     """What a script prints is checked before it's trusted."""

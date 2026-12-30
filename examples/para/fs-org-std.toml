@@ -7,9 +7,8 @@
 # ../../fs-org-std.template.toml for the full grammar (this file uses a
 # deliberately small slice of it).
 #
-# `root` is RELATIVE, so it resolves against the directory you run the
-# commands FROM, not against this file. Run everything from
-# examples/para/.
+# `root` is RELATIVE, so it resolves against the folder this file is in,
+# wherever you run the commands from.
 
 root = "./tree/"
 
