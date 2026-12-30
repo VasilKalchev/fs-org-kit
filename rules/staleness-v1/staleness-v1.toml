@@ -1,4 +1,4 @@
-version = "1.4"
+version = "1.5"
 purpose = "Checks each direct child of a path against an age threshold - either flagging things that have gone stale (mode=\"stale\", for active folders that should stay current) or things that are unexpectedly active (mode=\"active\", for archive folders that shouldn't be seeing new activity)."
 severity = "warn"
 scope = "single"
@@ -60,6 +60,9 @@ create_destination = false
 #           `destination` covers both by just being a path. A name
 #           collision at the destination is never overwritten - that
 #           item is reported as unresolved, not silently clobbered.
+#           On another disk an item is copied, and removed only once the
+#           copy is safely written there. A copy that needs longer than the
+#           run's --timeout never finishes: raise it.
 #
 #           An archive inside --path ("prj/_arch" for prj/) is never
 #           judged itself, since everything in it is old. With a dated
