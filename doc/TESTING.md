@@ -147,7 +147,7 @@ Driven through `main()` with a throwaway fixer, since the list is written from i
 - **When there is a record**: a fixer stopped by the timeout leaves every move it made; none without `--fix`, nor with `--no-sandbox`, which says so; one that can't be written is a warning; readable by its owner only
 - **Bundled moving fixers**: `staleness-v1` and `transfer-v1` list every item, on one disk and across two
 
-### Sandbox tests (45 tests, `tests/test_sandbox.py`)
+### Sandbox tests (46 tests, `tests/test_sandbox.py`)
 
 Enforcement only exists in a child process, so these drive a real one: a
 throwaway script is written to disk and run exactly the way the runner
@@ -156,7 +156,7 @@ what did or didn't happen on disk.
 
 - **Reading `[sandbox]`**: absent grants nothing; `true` grants; `false` is a denial that's allowed to be spelled out; a typo'd capability and a non-boolean value are both reported rather than silently granting nothing; every documented capability name is accepted
 - **Policy construction**: a checker gets neither root nor its targets (the "checkers never write" convention, enforced) but still gets its cache; temp is always writable; a fixer gets root and its targets, including an out-of-root one; round-trips through JSON; `wrap` preserves the rule's argv and passes `-B`
-- **Writes**: blocked outside the policy and allowed inside; reads never blocked; `os.open`'s write flags caught without a mode string; mkdir/remove/rename/`shutil.move` blocked, with rename checked on both ends; a symlink out of a writable directory does *not* widen the policy (paths are compared after `realpath`); `unrestricted_writes` lets everything through
+- **Writes**: blocked outside the policy and allowed inside; reads never blocked; `os.open`'s write flags caught without a mode string; mkdir/remove/rename/`shutil.move`/`shutil.copy2` blocked, with rename checked on both ends; a symlink out of a writable directory does *not* widen the policy (paths are compared after `realpath`); `unrestricted_writes` lets everything through
 - **The right path is judged**: a name given with a `dir_fd` is resolved against that folder, not the working directory (`shutil.rmtree` works from anywhere, a `dir_fd` outside the policy is blocked), and moving or deleting a symlink is judged by where the link is, not where it points
 - **Capabilities**: network, subprocess and ctypes each blocked by default and each usable once granted
 - **Violations can't be swallowed**: `except Exception` doesn't catch one (it derives from `BaseException`), and even `except BaseException` still fails the invocation, because the violation is also recorded

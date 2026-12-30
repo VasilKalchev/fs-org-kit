@@ -35,6 +35,7 @@ On a timeout, or when the runner itself is interrupted or terminated, a rule get
 
 ### Windows
 
+- Sandbox: `shutil.copy2` was neither blocked nor noticed on Python 3.12 and later, where it is a single native call. Junctions neither.
 - `link-integrity-v1` 1.3: `file:///C:/x` is read as a Windows path. It was skipped as foreign on Windows and reported as broken elsewhere.
 - `basename-sync-v1` 1.2: a `fixer_script` ending in `.py` runs on Windows, which has no shebang lines.
 - `timestamp-consistency-v1` 1.2: paths are reported with `/` everywhere.
