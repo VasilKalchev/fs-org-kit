@@ -218,6 +218,20 @@ class TestDirectoryFileHandling:
         assert "ShowPreview=true" in text
         assert "Icon=folder-yellow" in text
 
+    def test_text_in_another_encoding_is_kept_byte_for_byte(self, tmp_path):
+        """It used to come back as replacement characters."""
+        parent = yellow_parent(tmp_path)
+        target = parent / "child"
+        target.mkdir()
+        name = "Name=Проект".encode("cp1251")
+        comment = "Comment=a\u2028b".encode()
+        (target / ".directory").write_bytes(b"[Desktop Entry]\nIcon=folder-red\n" + name + b"\n" + comment + b"\n")
+        verdict(run_fix({}, parent))
+        lines = (target / ".directory").read_bytes().splitlines()
+        assert name in lines
+        assert comment in lines
+        assert b"Icon=folder-red" not in lines
+
     def test_a_directory_file_is_created_when_absent(self, tmp_path):
         parent = yellow_parent(tmp_path)
         child = parent / "child"

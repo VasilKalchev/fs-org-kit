@@ -5,6 +5,10 @@ Run with: python -m pytest tests/test_path_patterns.py -v
 Or simply: python -m pytest tests/
 """
 
+import sys
+
+import pytest
+
 from fs_org_kit.path_patterns import expand_pattern, is_pattern, patterns_may_overlap
 
 
@@ -78,6 +82,16 @@ class TestExpandPattern:
 
     def test_no_matches_returns_empty_list(self, tmp_path):
         assert expand_pattern(tmp_path, "nothing-here/*/") == []
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="symlink creation needs privileges on Windows")
+    def test_matches_are_resolved(self, tmp_path):
+        """A literal entry overriding the pattern for one folder is
+        compared by resolved path. Unresolved, its override was ignored."""
+        (tmp_path / "real").mkdir()
+        (tmp_path / "prj").mkdir()
+        (tmp_path / "prj" / "link").symlink_to(tmp_path / "real")
+        assert expand_pattern(tmp_path, "prj/*/") == [(tmp_path / "real").resolve()]
+        assert expand_pattern(tmp_path, "prj/../rea*/") == [(tmp_path / "real").resolve()]
 
     def test_char_class_range(self, tmp_path):
         (tmp_path / "folder-b" / "folder1").mkdir(parents=True)

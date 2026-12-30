@@ -107,7 +107,9 @@ def expand_pattern(root_dir: Path, key: str) -> list[Path]:
     """Runner-only: walks the real filesystem and returns every existing
     directory matching `key`, sorted for deterministic invocation order.
     Non-directory matches are excluded - a [paths."..."] entry is always a
-    folder.
+    folder. Matches are resolved, as literal keys are: a folder reached
+    through a symlink or a `..` has to be recognized as the literal entry
+    that overrides the pattern for it.
 
     `key` is normally a pattern relative to root_dir. It may also name
     somewhere outside root (see fs_org_kit.path_keys), in which case
@@ -118,5 +120,7 @@ def expand_pattern(root_dir: Path, key: str) -> list[Path]:
     base = Path(pattern).expanduser() if pattern.startswith("~") else Path(pattern)
     if base.is_absolute():
         anchor = Path(base.anchor)
-        return sorted(p for p in anchor.glob(str(base.relative_to(anchor))) if p.is_dir())
-    return sorted(p for p in root_dir.glob(pattern) if p.is_dir())
+        matches = anchor.glob(str(base.relative_to(anchor)))
+    else:
+        matches = root_dir.glob(pattern)
+    return sorted({p.resolve() for p in matches if p.is_dir()})

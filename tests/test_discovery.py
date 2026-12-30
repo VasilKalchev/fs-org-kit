@@ -239,6 +239,19 @@ class TestDiscoveryErrors:
         assert warnings[0].level == IssueLevel.WARNING
         assert "fixable" in warnings[0].message
 
+    @pytest.mark.parametrize("field", ["severity", "scope"])
+    def test_a_list_where_a_word_belongs_rejects_only_that_rule(self, tmp_path, field):
+        """It can't be looked up in the allowed values, which used to
+        crash every command."""
+        rule_dir = tmp_path / "rules.own" / "odd-v1"
+        rule_dir.mkdir(parents=True)
+        (rule_dir / "odd-v1.toml").write_text(f'version = "1.0"\npurpose = "p"\n{field} = ["info"]\n')
+        (rule_dir / "odd-v1-check.py").write_text("")
+        catalog, issues = discover_rules(tmp_path)
+        assert "odd-v1" not in catalog
+        assert len(catalog) > 0
+        assert any(field in i.message for i in issues)
+
     def test_invalid_severity(self, tmp_path):
         """Severity value not one of discovery.SEVERITY -> error."""
         own_dir = tmp_path / "rules.own" / "bad-severity-v1"

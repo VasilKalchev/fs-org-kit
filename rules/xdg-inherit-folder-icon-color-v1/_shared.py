@@ -120,7 +120,10 @@ def write_icon(folder: Path, icon: str) -> None:
     file wholesale would silently discard them."""
     entry = folder / DIRECTORY_FILE
     try:
-        lines = entry.read_text(encoding="utf-8", errors="replace").splitlines()
+        # Bytes that aren't UTF-8 go back out exactly as they came in, and
+        # only a newline splits a line (splitlines() has nine more ideas)
+        text = entry.read_text(encoding="utf-8", errors="surrogateescape")
+        lines = text.removesuffix("\n").split("\n") if text else []
     except OSError:
         lines = []
 
@@ -149,7 +152,7 @@ def write_icon(folder: Path, icon: str) -> None:
         else:
             output.append(f"{ICON_KEY}={icon}")
 
-    entry.write_text("\n".join(output) + "\n", encoding="utf-8")
+    entry.write_text("\n".join(output) + "\n", encoding="utf-8", errors="surrogateescape")
 
 
 def desired_icon(current: str, parent_color: str, prefix: str, colors: list) -> str:

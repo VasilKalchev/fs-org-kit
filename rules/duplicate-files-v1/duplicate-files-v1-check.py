@@ -28,6 +28,9 @@ from pathlib import Path
 CHUNK_SIZE = 1024 * 1024
 CACHE_FILENAME = "duplicate-files-v1.sqlite3"
 
+# A run stopped partway keeps what it hashed up to its last save.
+SAVE_EVERY_SECONDS = 5.0
+
 MAX_GROUPS_SHOWN = 10
 MAX_FILES_SHOWN_PER_GROUP = 5
 
@@ -49,8 +52,9 @@ class HashCache:
 
     def __init__(self, conn: sqlite3.Connection | None):
         self.conn = conn
-        self._hits: list[tuple[int, str, str]] = []  # (seen_at, path, algorithm) to refresh
+        self._hits: list[tuple[int, str | bytes, str]] = []  # (seen_at, path, algorithm) to refresh
         self._writes: list[tuple] = []  # full rows to upsert
+        self._saved_at = time.monotonic()
 
     @classmethod
     def open(cls, directory: Path | None) -> "HashCache":
@@ -80,7 +84,7 @@ class HashCache:
             print(f"warning: hash cache unavailable, hashing without it ({e})", file=sys.stderr)
             return cls(None)
 
-    def lookup(self, path: str, algorithm: str, size: int, mtime_ns: int) -> str | None:
+    def lookup(self, path: str | bytes, algorithm: str, size: int, mtime_ns: int) -> str | None:
         if self.conn is None:
             return None
         try:
@@ -98,28 +102,38 @@ class HashCache:
         self._hits.append((int(time.time()), path, algorithm))
         return digest
 
-    def store(self, path: str, algorithm: str, size: int, mtime_ns: int, digest: str) -> None:
+    def store(self, path: str | bytes, algorithm: str, size: int, mtime_ns: int, digest: str) -> None:
         if self.conn is None:
             return
         self._writes.append((path, algorithm, size, mtime_ns, digest, int(time.time())))
+        if time.monotonic() - self._saved_at > SAVE_EVERY_SECONDS:
+            try:
+                self._save()
+            except sqlite3.Error:
+                pass  # flush tries again, and reports it
+
+    def _save(self) -> None:
+        """Batched, not a write per file."""
+        self.conn.executemany(
+            "INSERT OR REPLACE INTO hashes"
+            " (path, algorithm, size, mtime_ns, digest, seen_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            self._writes,
+        )
+        self.conn.executemany(
+            "UPDATE hashes SET seen_at = ? WHERE path = ? AND algorithm = ?",
+            self._hits,
+        )
+        self.conn.commit()
+        self._writes.clear()
+        self._hits.clear()
+        self._saved_at = time.monotonic()
 
     def flush(self, ttl_days: int) -> None:
-        """One batched write at the end, not a write per file."""
         if self.conn is None:
             return
         try:
-            if self._writes:
-                self.conn.executemany(
-                    "INSERT OR REPLACE INTO hashes"
-                    " (path, algorithm, size, mtime_ns, digest, seen_at)"
-                    " VALUES (?, ?, ?, ?, ?, ?)",
-                    self._writes,
-                )
-            if self._hits:
-                self.conn.executemany(
-                    "UPDATE hashes SET seen_at = ? WHERE path = ? AND algorithm = ?",
-                    self._hits,
-                )
+            self._save()
             swept = 0
             if ttl_days > 0:
                 cutoff = int(time.time()) - ttl_days * 86400
@@ -199,6 +213,10 @@ def compute_digest(path: Path, algorithm: str) -> str:
 
 def digest_for(path: Path, st, algorithm: str, cache: HashCache) -> str:
     key = str(path)
+    try:
+        key.encode()
+    except UnicodeEncodeError:
+        key = os.fsencode(path)  # not valid UTF-8, which sqlite refuses as text
     cached = cache.lookup(key, algorithm, st.st_size, st.st_mtime_ns)
     if cached is not None:
         return cached

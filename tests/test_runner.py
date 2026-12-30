@@ -409,7 +409,7 @@ class TestStalePlanIsSkipped:
         (real / "a.jpg").touch()
         std_path = tmp_path / "fs-org-std.toml"
         std_path.write_text(
-            f'root = "{tmp_path}/"\n\n'
+            f'root = "{tmp_path.as_posix()}/"\n\n'
             + minimal_meta()
             + """
 [paths.attributes]
@@ -531,7 +531,7 @@ class TestMainIntegration:
     def _write_standard(self, tmp_path: Path, extra_toml: str) -> Path:
         std_path = tmp_path / "fs-org-std.toml"
         std_path.write_text(
-            f'root = "{tmp_path}/"\n\n'
+            f'root = "{tmp_path.as_posix()}/"\n\n'
             + minimal_meta()
             + f"""
 [paths.attributes]
@@ -797,6 +797,26 @@ class TestScriptOutputShape:
         result = self._invoke(tmp_path, catalog, 'print("[]")\n')
         assert result.status == "broken"
         assert "not an object" in result.message
+
+    @pytest.mark.skipif(sys.platform != "linux", reason="only Linux allows a file name that isn't valid UTF-8")
+    def test_a_file_name_that_is_not_utf8_does_not_end_the_run(self, tmp_path):
+        """One old cp1251 name used to stop the run with a
+        UnicodeEncodeError, and every later rule with it."""
+        (tmp_path / os.fsdecode(b"\xef\xf0.txt")).touch()
+        std_path = tmp_path / "std.toml"
+        std_path.write_text(
+            f"root = '{tmp_path}'\n\n{minimal_meta()}\n[paths]\n[folders]\n"
+            '[[folders.rules.file-extensions-v1]]\nreason = "r"\nparams = {allowed = ["toml"]}\n[enums]\n'
+        )
+        result = subprocess.run(
+            [sys.executable, "-m", "fs_org_kit.runner", str(std_path)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env={**os.environ, "PYTHONUTF8": "0", "PYTHONIOENCODING": "utf-8:strict"},
+        )
+        assert "1 invocation(s) total" in result.stdout, result.stderr
+        assert "\\udcef\\udcf0.txt" in result.stdout
 
     def test_a_non_ascii_message_survives_the_pipe(self, tmp_path, catalog):
         """The child's stdio is UTF-8 whatever the platform's locale
