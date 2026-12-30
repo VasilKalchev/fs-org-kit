@@ -43,7 +43,6 @@ PROJECT_POLICY = {"required": ["README.md"], "suggested": [".git/"]}
 
 
 class TestRequired:
-
     def test_present_required_entry_is_ok(self, tmp_path):
         assert verdict(run_check(PROJECT_POLICY, make_project(tmp_path)))["status"] == "ok"
 
@@ -68,7 +67,6 @@ class TestRequired:
 
 
 class TestSuggested:
-
     def test_missing_suggestion_is_reported_separately(self, tmp_path):
         project = make_project(tmp_path, git=False)
         result = verdict(run_check(PROJECT_POLICY, project))
@@ -91,7 +89,6 @@ class TestSuggested:
 
 
 class TestForbidden:
-
     def test_forbidden_entry_is_reported(self, tmp_path):
         project = make_project(tmp_path)
         (project / "src" / "main.pyc").write_text("x")
@@ -100,7 +97,7 @@ class TestForbidden:
         assert "src/main.pyc" in result["message"]
 
     def test_bare_name_glob_matches_at_any_depth(self, tmp_path):
-        """"*.pyc" catches one anywhere without needing a "**/" prefix."""
+        """ "*.pyc" catches one anywhere without needing a "**/" prefix."""
         project = make_project(tmp_path)
         deep = project / "a" / "b"
         deep.mkdir(parents=True)
@@ -124,7 +121,6 @@ class TestForbidden:
 
 
 class TestTrailingSlashMeansDirectory:
-
     def test_a_file_does_not_satisfy_a_directory_requirement(self, tmp_path):
         """A project with a FILE called `build` where a folder belongs is
         exactly the case worth catching."""
@@ -152,7 +148,6 @@ class TestTrailingSlashMeansDirectory:
 
 
 class TestArgumentHandling:
-
     def test_rejects_fix(self, tmp_path):
         assert run_check({"required": ["x"]}, make_project(tmp_path), fix=True).returncode != 0
 
@@ -173,6 +168,7 @@ class TestArgumentHandling:
     def test_rejects_malformed_params(self, tmp_path):
         result = subprocess.run(
             [sys.executable, str(CHECK_SCRIPT), "--path", str(tmp_path), "--params", "{nope"],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
         )
         assert result.returncode != 0

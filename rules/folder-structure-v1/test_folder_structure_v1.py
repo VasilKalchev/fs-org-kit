@@ -30,7 +30,6 @@ def run_check(params: dict, path: Path, fix: bool = False) -> subprocess.Complet
 
 
 class TestDirectCounts:
-
     def test_within_limits_is_ok(self, tmp_path):
         (tmp_path / "a").mkdir()
         (tmp_path / "b").mkdir()
@@ -47,7 +46,6 @@ class TestDirectCounts:
 
 
 class TestRecursive:
-
     def test_non_recursive_ignores_grandchildren(self, tmp_path):
         """max_folders=5 with one direct subfolder containing 1000
         sub-subfolders is fine - only direct children of --path count."""
@@ -80,7 +78,6 @@ class TestRecursive:
 
 
 class TestExclude:
-
     def test_excluded_folder_not_counted(self, tmp_path):
         for i in range(6):
             (tmp_path / f"f{i}").mkdir()
@@ -103,7 +100,6 @@ class TestExclude:
 
 
 class TestDepthAndSize:
-
     def test_max_depth_violation(self, tmp_path):
         nested = tmp_path / "a" / "b" / "c"
         nested.mkdir(parents=True)
@@ -121,7 +117,6 @@ class TestDepthAndSize:
 
 
 class TestEdgeCases:
-
     def test_rejects_fix_flag(self, tmp_path):
         result = run_check({"max_folders": 5}, tmp_path, fix=True)
         assert result.returncode != 0
@@ -137,7 +132,6 @@ class TestEdgeCases:
 
 
 class TestTraversalSafety:
-
     def test_exclude_matches_a_bare_name_at_any_depth(self, tmp_path):
         nested = tmp_path / "a" / "cache"
         nested.mkdir(parents=True)

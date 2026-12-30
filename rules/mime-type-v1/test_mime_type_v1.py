@@ -52,27 +52,33 @@ def status(result: subprocess.CompletedProcess) -> str:
 class TestSignatureDetection:
     """Each recognized magic number maps to the type it should."""
 
-    @pytest.mark.parametrize("content, mime", [
-        (PNG, "image/png"),
-        (JPEG, "image/jpeg"),
-        (GIF, "image/gif"),
-        (PDF, "application/pdf"),
-        (ZIP, "application/zip"),
-        (GZIP, "application/gzip"),
-        (ELF, "application/x-executable"),
-        (EXE, "application/x-msdownload"),
-        (FLAC, "audio/flac"),
-        (MP3, "audio/mpeg"),
-        (SQLITE, "application/vnd.sqlite3"),
-    ])
+    @pytest.mark.parametrize(
+        "content, mime",
+        [
+            (PNG, "image/png"),
+            (JPEG, "image/jpeg"),
+            (GIF, "image/gif"),
+            (PDF, "application/pdf"),
+            (ZIP, "application/zip"),
+            (GZIP, "application/gzip"),
+            (ELF, "application/x-executable"),
+            (EXE, "application/x-msdownload"),
+            (FLAC, "audio/flac"),
+            (MP3, "audio/mpeg"),
+            (SQLITE, "application/vnd.sqlite3"),
+        ],
+    )
     def test_signature_at_offset_zero(self, tmp_path, content, mime):
         (tmp_path / "sample.bin").write_bytes(content)
         assert status(run_check({"allowed": [mime]}, tmp_path)) == "ok"
 
-    @pytest.mark.parametrize("content, mime", [
-        (WEBP, "image/webp"),
-        (WAV, "audio/wav"),
-    ])
+    @pytest.mark.parametrize(
+        "content, mime",
+        [
+            (WEBP, "image/webp"),
+            (WAV, "audio/wav"),
+        ],
+    )
     def test_riff_subtype_read_past_the_container_header(self, tmp_path, content, mime):
         """WEBP and WAV share the RIFF magic - the subtype at byte 8 separates them."""
         (tmp_path / "sample.bin").write_bytes(content)
@@ -135,7 +141,6 @@ class TestExtensionMismatch:
 
 
 class TestAllowedList:
-
     def test_all_allowed_is_ok(self, tmp_path):
         (tmp_path / "a.png").write_bytes(PNG)
         (tmp_path / "b.jpg").write_bytes(JPEG)
@@ -151,7 +156,6 @@ class TestAllowedList:
 
 
 class TestDisallowedList:
-
     def test_listed_type_is_violation(self, tmp_path):
         (tmp_path / "setup.exe").write_bytes(EXE)
         assert status(run_check({"disallowed": ["application/x-msdownload"]}, tmp_path)) == "violation"
@@ -162,7 +166,6 @@ class TestDisallowedList:
 
 
 class TestUnknownHandling:
-
     def test_unrecognized_is_skipped_by_default(self, tmp_path):
         (tmp_path / "mystery.dat").write_bytes(b"\xde\xad\x00\xbe\xef")
         assert status(run_check({"allowed": ["image/png"]}, tmp_path)) == "ok"
@@ -175,7 +178,7 @@ class TestUnknownHandling:
         assert "unrecognized" in payload["message"]
 
     def test_unrecognized_never_counts_against_a_disallowed_list(self, tmp_path):
-        """"Not on the forbidden list" can't be decided for a type you
+        """ "Not on the forbidden list" can't be decided for a type you
         couldn't identify - the flag only makes sense with `allowed`."""
         (tmp_path / "mystery.dat").write_bytes(b"\xde\xad\x00\xbe\xef")
         result = run_check({"disallowed": ["image/png"], "unknown_is_violation": True}, tmp_path)
@@ -183,7 +186,6 @@ class TestUnknownHandling:
 
 
 class TestTraversal:
-
     def test_recursive_by_default(self, tmp_path):
         nested = tmp_path / "sub"
         nested.mkdir()
@@ -223,7 +225,6 @@ class TestTraversal:
 
 
 class TestMessage:
-
     def test_truncates_past_ten_with_a_count(self, tmp_path):
         for i in range(14):
             (tmp_path / f"f{i:02d}.pdf").write_bytes(PDF)
@@ -233,7 +234,6 @@ class TestMessage:
 
 
 class TestArguments:
-
     def test_rejects_fix_flag(self, tmp_path):
         """This rule has no fixer - --fix must be refused, not silently ignored."""
         assert run_check({"allowed": ["image/png"]}, tmp_path, fix=True).returncode != 0
@@ -253,13 +253,13 @@ class TestArguments:
     def test_malformed_params_json_is_broken(self, tmp_path):
         result = subprocess.run(
             [sys.executable, str(CHECK_SCRIPT), "--path", str(tmp_path), "--params", "{not json"],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
         )
         assert result.returncode != 0
 
 
 class TestSniffingEdges:
-
     def test_cjk_text_is_text(self, tmp_path):
         """3-byte characters: the 64-byte sniff window always ends partway
         through one, which says nothing about the file."""

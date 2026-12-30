@@ -105,8 +105,9 @@ def main() -> int:
 
     if not any(tiers.values()):
         # Nothing asserted, so this attachment can only ever report ok.
-        print("error: required, suggested and forbidden are all empty - this attachment asserts nothing",
-              file=sys.stderr)
+        print(
+            "error: required, suggested and forbidden are all empty - this attachment asserts nothing", file=sys.stderr
+        )
         return 1
 
     entries = entries_under(root)
