@@ -7,7 +7,17 @@ standard-free environment and invoke rule scripts via subprocess.
 import tomllib
 from pathlib import Path
 
+import pytest
+
 from fs_org_kit.validator import Validator, _index_source
+
+
+@pytest.fixture(autouse=True)
+def state_dir(tmp_path_factory, monkeypatch):
+    """Keeps the record of every `--fix` run made here out of the user's own."""
+    directory = tmp_path_factory.mktemp("state")
+    monkeypatch.setenv("FS_ORG_KIT_STATE_DIR", str(directory))
+    return directory
 
 
 def minimal_meta(*, standard_version: str = "2.0") -> str:

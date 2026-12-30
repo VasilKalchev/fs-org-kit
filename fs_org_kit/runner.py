@@ -95,6 +95,10 @@ doesn't affect the exit code. Its target isn't re-checked in that pass:
 the plan was fixed before the move, so wherever the folder landed was
 expanded before it arrived. Run again for the settled state.
 
+Every change a fixer tries is listed in a file of its own for the run
+(fs_org_kit.run_record), whose path is printed at the end. --no-sandbox
+leaves no record.
+
 A finding (`violation` or `unfixable`) is labelled and coloured by its
 rule's manifest `severity`. From a `severity = "none"` rule it becomes
 `silenced`, the runner's other own status: no report line and no effect
@@ -127,6 +131,7 @@ from fs_org_kit.inherit import ResolvedEntry, RuleAttachment
 from fs_org_kit.param_refs import expand_params
 from fs_org_kit.path_keys import resolve_key
 from fs_org_kit.path_patterns import expand_pattern, is_pattern
+from fs_org_kit.run_record import RunRecord
 from fs_org_kit.sandbox import Policy, child_env, child_io_env
 from fs_org_kit.validator import (
     StandardLoadError,
@@ -508,6 +513,7 @@ def invoke_script(
     is_fix: bool,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     sandboxed: bool = True,
+    record: Path | None = None,
 ) -> RunResult:
     argv = [sys.executable, str(script)]
     if invocation.target_path is not None:
@@ -540,6 +546,7 @@ def invoke_script(
             targets=invocation.targets,
             root_dir=invocation.root_dir,
             cache_dir=cache_dir,
+            record=record,
         )
         argv = policy.wrap(argv)
         env = child_env()
@@ -606,6 +613,7 @@ def run_invocation(
     fix_requested: bool,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     sandboxed: bool = True,
+    record: RunRecord | None = None,
 ) -> RunResult:
     stale = _stale_target(invocation)
     if stale is not None:
@@ -613,7 +621,16 @@ def run_invocation(
     entry = invocation.entry
     is_fix = fix_requested and entry.has_fixer
     script = entry.fix_script if is_fix else entry.check_script
-    result = invoke_script(script, invocation, is_fix=is_fix, timeout=timeout, sandboxed=sandboxed)
+    if is_fix and sandboxed and record is not None:
+        record.fixer_starts(invocation.rule_id, invocation.location, invocation.targets)
+        try:
+            result = invoke_script(script, invocation, is_fix=True, timeout=timeout, record=record.path)
+        except BaseException:
+            record.fixer_ended("interrupted", "")
+            raise
+        record.fixer_ended(result.status, result.message)
+    else:
+        result = invoke_script(script, invocation, is_fix=is_fix, timeout=timeout, sandboxed=sandboxed)
     if entry.severity == "none" and result.status in _FINDINGS:
         result.status = "silenced"
     return result
@@ -720,15 +737,25 @@ def main(argv: list[str] | None = None) -> int:
     # run that dies or is interrupted partway must still show what the
     # fixers before that point already changed on disk.
     _stop_children_on_signals()
+    if args.fix and args.no_sandbox:
+        print("note: with --no-sandbox, what the fixers change is not recorded\n")
+    record = RunRecord(args.path.resolve(), root_dir)
     results = []
-    for inv in invocations:
-        result = run_invocation(inv, args.fix, timeout=args.timeout, sandboxed=not args.no_sandbox)
-        results.append(result)
-        if result.status not in ("ok", "silenced"):
-            print(_format_result(result, standard_dir, color), flush=True)
+    try:
+        for inv in invocations:
+            result = run_invocation(inv, args.fix, timeout=args.timeout, sandboxed=not args.no_sandbox, record=record)
+            results.append(result)
+            if result.status not in ("ok", "silenced"):
+                print(_format_result(result, standard_dir, color), flush=True)
 
-    print()
-    _print_summary(results, color)
+        print()
+        _print_summary(results, color)
+    finally:
+        record.close()
+        if record.path is not None:
+            print(f"\nevery change the fixers tried: {record.path}", flush=True)
+        if record.error is not None:
+            print(f"\nwarning: the record of this run is missing or incomplete: {record.error}", file=sys.stderr)
 
     if any(r.status in ("violation", "unfixable", "broken") for r in results):
         return 1

@@ -52,17 +52,14 @@ destination. Feasibility not tested - unclear how questions attach to
 entries, how branches resolve to a single destination, or how this
 interacts with inheritance.
 
-### Record of what `--fix` changed, and a dry run
+### A dry run, and undoing a fix run
 
-A fix run reports only each fixer's one-line summary, truncated at
-`MAX_REPORTED` entries (`transfer-v1/_shared.py`). For fixers that move
-or copy (`transfer-v1`, `staleness-v1`) a full record of what went
-where would make a bad run reversible, and a dry run would show it
-before anything moves. Open: where the record lives (stdout, a file,
-the cache), and whether a dry run is a protocol flag every fixer must
+A run without `--fix` shows what is wrong, but not where a fixer would
+move it. Open: whether a dry run is a protocol flag every fixer must
 accept or a manifest-declared capability, since every existing fixer's
-argparse rejects an unknown flag (the same constraint `--cache-dir`
-was made additive for).
+argparse rejects an unknown flag (the same constraint `--cache-dir` was
+made additive for). An undo command could read the record a `--fix` run
+leaves (`fs_org_kit/run_record.py`).
 
 ### `basename-sync-v1`: what a relative `fixer_script` is relative to
 

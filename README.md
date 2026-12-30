@@ -209,7 +209,8 @@ fs-org-doc      fs-org-std.toml --output standard.md
 ```
 
 Nothing is written to your tree unless you pass `--fix`, and only rules
-that ship a fixer act even then. A cataloged path that isn't on disk is
+that ship a fixer act even then. A `--fix` run ends by naming the file
+that lists every change it tried. A cataloged path that isn't on disk is
 skipped silently, so you can describe folders before you create them.
 
 Start with one folder you already care about rather than cataloging
