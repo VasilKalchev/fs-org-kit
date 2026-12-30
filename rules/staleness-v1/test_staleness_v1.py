@@ -277,6 +277,24 @@ class TestFixer:
         assert (inbox / "meddled.txt").is_file()
         assert (archive / "settled.txt").is_file()
 
+    @pytest.mark.parametrize("destination", ["prj/_arch", "prj/_arch/%Y"])
+    def test_an_archive_inside_the_scanned_folder_is_never_moved_into_itself(self, tmp_path, destination):
+        """Everything in an archive is old, so the archive is a stale
+        child too. It used to be copied into itself and then deleted,
+        copy included, with status "fixed"."""
+        active = tmp_path / "prj"
+        project = active / "_arch" / "thesis"
+        project.mkdir(parents=True)
+        old_file(project, "notes.txt", 300)
+        old_file(active, "forgotten.txt", 300)
+        params = {"mode": "stale", "threshold": "90d", "destination": destination, "create_destination": True}
+        result = run(FIX_SCRIPT, params, active, fix=True)
+        assert status(result) == "violation"
+        assert "into itself" in message(result)
+        assert (project / "notes.txt").read_text() == "x"
+        assert not (active / "forgotten.txt").exists()
+        assert len(list(active.rglob("notes.txt"))) == 1
+
     def test_a_missing_destination_is_unfixable_and_never_created(self, tmp_path):
         active, _ = self._setup(tmp_path)
         old_file(active, "forgotten.txt", 300)

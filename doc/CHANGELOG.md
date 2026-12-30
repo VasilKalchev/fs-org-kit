@@ -11,6 +11,14 @@ Four commands: `fs-org-validate`, `fs-org-run`, `fs-org-doc`,
 
 ## 0.5
 
+### `staleness-v1` no longer deletes an archive inside the scanned folder
+
+- `staleness-v1` 1.3: with an archive inside the scanned folder and not excluded, `--fix` copied the archive into itself, then deleted it, copy included, and reported `fixed`. That move is now refused and reported as unresolved. Such an archive still needs an `exclude`, or it stays reported as stale. 1.2 introduced this.
+- `transfer-v1` 1.2: the same guard.
+- Sandbox: a name given with a `dir_fd` is resolved against that folder, not the working directory. `shutil.rmtree` in a fixer was blocked unless the run started inside `root`, and a delete outside `root` could pass.
+- Sandbox: moving or deleting a symlink is judged by where the link is, not where it points. One link pointing outside `root` used to stop a fixer halfway.
+- Rule scripts no longer import modules from the working directory. A `json.py` there replaced the standard one in every rule.
+
 ### `fs-org-doc --for <folder>`
 
 Prints, as plain text, the entry describing one folder, or its nearest
