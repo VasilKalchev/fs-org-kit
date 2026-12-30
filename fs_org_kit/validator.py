@@ -72,7 +72,7 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
-import codecs
+import json
 import os
 import re
 import sys
@@ -269,12 +269,12 @@ def use_utf8_output() -> None:
     output on Windows defaults to the locale encoding (cp1252), so
     `fs-org-doc std.toml > out.md` would otherwise fail on the first
     character a standard, a path or a rule message carries that cp1252
-    lacks. A stream that is already UTF-8 is left alone."""
+    lacks. A file name that isn't valid UTF-8 is printed escaped: strict
+    output would end the run at the first one."""
     for stream in (sys.stdout, sys.stderr):
-        encoding = getattr(stream, "encoding", None)
         reconfigure = getattr(stream, "reconfigure", None)
-        if encoding and reconfigure and codecs.lookup(encoding).name != "utf-8":
-            reconfigure(encoding="utf-8")
+        if reconfigure:
+            reconfigure(encoding="utf-8", errors="backslashreplace")
 
 
 def _split_location(location: str) -> list[str]:
@@ -564,14 +564,12 @@ class Validator:
         # two used to be forced to share a major; they no longer are, see
         # doc/VERSIONING.md.
         schema_value = meta.get("schema_version")
-        schema_v: tuple[int, ...] | None = None
         if schema_value is None:
             self.error("meta.schema_version", "missing")
         elif not isinstance(schema_value, str):
             self.error("meta.schema_version", 'must be a string, e.g. "1.0"')
         else:
-            schema_v = _parse_version(schema_value)
-            if schema_v is None:
+            if _parse_version(schema_value) is None:
                 self.warning(
                     "meta.schema_version", f"'{schema_value}' doesn't look like a major.minor version", "version-format"
                 )
@@ -586,7 +584,9 @@ class Validator:
             if field_name not in meta:
                 self.error(f"meta.{field_name}", "missing")
 
-        self.schema_major = schema_v[0] if schema_v is not None else None
+        # Read on its own, so that "3" is refused like "3.0" is
+        major = re.match(r"[0-9]+(?=\.|$)", schema_value) if isinstance(schema_value, str) else None
+        self.schema_major = int(major[0]) if major else None
 
         if self.schema_major is not None and self.schema_major != SUPPORTED_SCHEMA_MAJOR:
             self.error(
@@ -936,6 +936,8 @@ class Validator:
             entry = reserved[name]
             loc = f'folders.reserved."{name}"'
             self._register("folders", loc)
+            if "/" in name:
+                self.error(loc, "is matched against folder names, which never contain a `/` - write just the name")
             if not name.startswith(reserved_prefix):
                 self.warning(
                     loc, f"reserved folder names are expected to start with '{reserved_prefix}'", "reserved-name-prefix"
@@ -1058,9 +1060,15 @@ class Validator:
         reference here, at validate-time, rather than letting the
         runner discover it only once it's about to build a rule's JSON
         payload."""
-        _, ref_errors = expand_params(inst_params, self.data)
+        expanded, ref_errors = expand_params(inst_params, self.data)
         for err in ref_errors:
             self.error(loc, err)
+        for name, value in expanded.items():
+            try:
+                json.dumps(value)
+            except TypeError:
+                # The only TOML types JSON has no equivalent for
+                self.error(f"{loc}.{name}", "holds a date or time, which can't be passed to a rule - quote it")
 
     # -- shared entry-field checks (paths + reserved folders) ------------------
 

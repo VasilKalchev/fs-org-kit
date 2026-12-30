@@ -17,8 +17,10 @@ Run from anywhere with: pytest test_duplicate_files_v1.py -v
 Or, from the project root, all bundled rules' tests run via: pytest rules/
 """
 
+import contextlib
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 from pathlib import Path
@@ -156,6 +158,57 @@ class TestFilters:
         target = write(tmp_path / "a.txt", "content")
         os.link(target, tmp_path / "same.txt")
         assert json.loads(run_check({}, path=tmp_path, cache_dir=cache).stdout)["status"] == "ok"
+
+
+class TestCacheSurvives:
+    @pytest.mark.skipif(sys.platform != "linux", reason="only Linux allows a file name that isn't valid UTF-8")
+    def test_a_file_name_that_is_not_utf8(self, tmp_path, cache):
+        """sqlite refuses it as text, which used to fail the whole rule."""
+        for name in (b"\xef\xf0.txt", b"\xef\xf1.txt"):
+            (tmp_path / os.fsdecode(name)).write_text("dup")
+        for _ in range(2):  # hashed, then read back from the cache
+            result = run_check({}, path=tmp_path, cache_dir=cache)
+            assert result.returncode == 0, result.stderr
+            assert json.loads(result.stdout)["status"] == "violation"
+        with contextlib.closing(sqlite3.connect(cache / "duplicate-files-v1.sqlite3")) as conn:
+            assert conn.execute("SELECT count(*) FROM hashes").fetchone() == (2,)
+
+    def test_a_killed_run_keeps_what_it_saved(self, tmp_path, cache):
+        """Hashes used to be written only at the end, so a tree too big
+        for one timeout started from zero every time."""
+        for name in ("a", "b", "c", "d"):
+            (tmp_path / name).write_text(name)
+        wrapper = tmp_path.parent / f"{tmp_path.name}-slow.py"
+        wrapper.write_text(SLOW_HASHING.format(script=str(CHECK_SCRIPT)))
+        process = subprocess.Popen(
+            [sys.executable, str(wrapper), "--params", "{}", "--path", str(tmp_path), "--cache-dir", str(cache)],
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        assert process.stdout.readline() == "third file\n"
+        process.kill()
+        process.communicate()
+        with contextlib.closing(sqlite3.connect(cache / "duplicate-files-v1.sqlite3")) as conn:
+            assert conn.execute("SELECT count(*) FROM hashes").fetchone()[0] >= 1
+
+
+# Runs the checker with a clock that jumps 10 s per file, and hangs at the third
+SLOW_HASHING = """
+import hashlib, runpy, sys, time
+real, files = time.monotonic, 0
+new = hashlib.new
+def counting(*args):
+    global files
+    files += 1
+    if files == 4:  # one call is the check that the algorithm exists
+        print("third file", flush=True)
+        time.sleep(60)
+    return new(*args)
+hashlib.new = counting
+time.monotonic = lambda: real() + files * 10
+sys.argv[0] = {script!r}
+runpy.run_path({script!r}, run_name="__main__")
+"""
 
 
 class TestCrossScope:

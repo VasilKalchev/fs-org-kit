@@ -110,6 +110,11 @@ names = []
         issues, _ = validate(standard_toml, tmp_path)
         assert not any(i.code == "version-format" and "standard_version" in i.location for i in issues)
 
+    def test_an_unsupported_major_is_refused_without_a_minor_too(self, tmp_path):
+        standard_toml = (BOILERPLATE_HEAD + BOILERPLATE_TAIL).replace('schema_version = "2.0"', 'schema_version = "3"')
+        issues, _ = validate(standard_toml, tmp_path)
+        assert any(i.level == "error" and "isn't supported" in i.message for i in issues)
+
     def test_schema_version_still_gets_format_lint(self, tmp_path):
         standard_toml = (
             """root = "~/usr/"
@@ -1289,6 +1294,45 @@ paths = ["a/", "b/"]
         issues, _ = validate(standard_toml, tmp_path)
         errors = self.errors_at(issues, "paths.cross")
         assert errors and "[[paths.cross]]" in errors[0].message
+
+    def test_a_reserved_name_with_a_slash_is_an_error(self, tmp_path):
+        """Path keys end in a slash, folder names can't: it matched
+        nothing, so its rules never ran."""
+        standard_toml = (
+            'root = "~/usr/"\n\n'
+            + minimal_meta()
+            + """
+[paths]
+[folders.attributes]
+names = ["purpose"]
+[folders.reserved."_arch/"]
+purpose = "x"
+[enums]
+"""
+        )
+        issues, _ = validate(standard_toml, tmp_path)
+        assert self.errors_at(issues, 'folders.reserved."_arch/"')
+
+    @pytest.mark.parametrize("value", ["2026-01-01", "[2026-01-01T10:00:00]", '{ref = "abbreviations"}'])
+    def test_a_date_in_a_param_is_an_error(self, tmp_path, value):
+        """JSON has none, and params reach a rule as JSON: it used to
+        validate and then crash the run."""
+        standard_toml = (
+            'root = "~/usr/"\n\n'
+            + minimal_meta()
+            + f"""
+[paths]
+[[folders.rules.file-extensions-v1]]
+reason = "r"
+params = {{allowed = {value}}}
+[abbreviations]
+since = 2026-01-01
+[enums]
+"""
+        )
+        issues, _ = validate(standard_toml, tmp_path)
+        errors = self.errors_at(issues, "folders.rules.file-extensions-v1[0].params.allowed")
+        assert errors and "quote it" in errors[0].message
 
     @pytest.mark.parametrize("location", ["paths", "folders"])
     def test_rules_attached_without_a_rule_id_are_reported(self, tmp_path, location):

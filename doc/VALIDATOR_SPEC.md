@@ -44,7 +44,8 @@ Both run by default. `--validate-only` / `--lint-only` narrow to one;
 - `schema_version` / `standard_version` must be strings
 - `schema_version`'s major must be one this validator supports (a
   mismatch here **stops all further checks** - running v1-shaped checks
-  against an incompatible grammar would just produce misleading noise)
+  against an incompatible grammar would just produce misleading noise).
+  The major is read even when the minor is missing (`"3"`)
 
 ### Rule references and attachments
 
@@ -88,6 +89,8 @@ doc/DESIGN.md.
 - a `[paths."..."]` or `[folders.reserved."..."]` entry carries its
   attributes directly, and its `group`, `rules` and `inherit`
   keys must each be a table
+- a `[folders.reserved]` name can't contain a `/`: it is matched against
+  folder names, not paths
 - a field on an entry, or in its `group` table, that its namespace never
   declared is flagged
 - every field in `attributes.required` / `attributes.group.required`
@@ -119,6 +122,8 @@ doc/DESIGN.md.
 - a param value written `{ref = "dotted.path"}` must resolve to
   something that exists in the standard; a malformed or dangling
   reference is an error (see `fs_org_kit.param_refs`)
+- a param can't hold a TOML date or time, directly or through a
+  reference: params reach a rule as JSON, which has none
 
 ### `tags`
 
@@ -163,9 +168,8 @@ doc/DESIGN.md.
 - a path key should end with a trailing slash (`some/path/`, not
   `some/path`)
 - `schema_version` should look like `major.minor` (e.g. `"1.0"`) -
-  a malformed value doesn't break anything (the major-compatibility
-  check just silently skips), so this is a format nitpick, not a
-  validate-level failure. `standard_version` has no such expectation -
+  a missing minor doesn't break anything, so this is a format nitpick,
+  not a validate-level failure. `standard_version` has no such expectation -
   it's free-form, user-owned (see doc/VERSIONING.md)
 - reserved folder names should start with the standard's reserved
   prefix (`_` by default - see `[folders.reserved]`'s `prefix` field)

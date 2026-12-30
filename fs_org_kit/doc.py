@@ -545,7 +545,7 @@ def find_entries(folder: Path, root_dir: Path, validator: Validator) -> list[Fol
     by_folder = dict(literals)
     for key in validator.resolved_paths:
         if is_pattern(key):
-            for match in {m.resolve() for m in expand_pattern(root_dir, key)} - literals.keys():
+            for match in set(expand_pattern(root_dir, key)) - literals.keys():
                 by_folder.setdefault(match, []).append(key)
 
     folder = folder.expanduser().resolve()

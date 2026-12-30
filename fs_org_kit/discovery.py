@@ -252,11 +252,11 @@ def _load_rule(child: Path, tier: Tier) -> tuple[RuleEntry | None, list[Discover
         )
 
     severity = manifest.get("severity", "info")
-    if severity not in SEVERITY:
+    if not isinstance(severity, str) or severity not in SEVERITY:
         return reject(IssueLevel.ERROR, rule_id, f"severity {severity!r} not one of {sorted(SEVERITY)}")
 
     scope = manifest.get("scope", "single")
-    if scope not in SCOPE:
+    if not isinstance(scope, str) or scope not in SCOPE:
         return reject(IssueLevel.ERROR, rule_id, f"scope {scope!r} not one of {sorted(SCOPE)}")
 
     # Real booleans only, as [sandbox] already insists: bool("false") is

@@ -23,6 +23,20 @@ These may make a standard that validated before fail now. Each one was already b
 
 On a timeout, or when the runner itself is interrupted or terminated, a rule gets 5 seconds to clean up and is then killed together with everything it started. Its child processes used to keep running, and a half-made copy stayed behind. On Windows only the rule itself is stopped, without the grace period.
 
+### File names and text that aren't UTF-8
+
+- One such file name no longer ends the whole run. It is printed escaped.
+- `duplicate-files-v1` 1.2: the hash cache accepts such names. The rule used to be `broken`. Hashes are also saved every 5 seconds, not only at the end, so a tree too big for one timeout gets further each run.
+- `xdg-auto-folder-icon-v1` 1.2, `xdg-inherit-folder-icon-color-v1` 1.1: setting an icon keeps the rest of `.directory` byte for byte. Text in another encoding used to become replacement characters.
+
+### Other fixes
+
+- A pattern key's matches are resolved like literal keys, so an entry overriding the pattern works for a symlinked folder too. Its excluded rules used to run anyway.
+- A date in a param is a validation error. It used to validate and then crash the run.
+- `schema_version = "3"` is refused like `"3.0"`.
+- A `folders.reserved` name containing `/` is an error. It never matched anything.
+- A list for `severity` or `scope` in a manifest rejects that rule instead of crashing every command.
+
 ### Fixes to `staleness-v1` and `transfer-v1`
 
 - Both: only a move between filesystems falls back to copy and delete. With a source that couldn't be deleted from, every run left another copy.
