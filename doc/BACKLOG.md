@@ -10,19 +10,7 @@ a to-do, split by how soon each is actually worth picking up.
 Ready to implement whenever someone sits down to it: scoped, no open
 design questions, no dependency on anything that hasn't happened yet.
 
-### Rendered standard: control content, order, and format
-
-`doc.py` renders every namespace in catalog order with one fixed
-section layout - no way to choose what's included, reorder sections, or
-change how a section is formatted. Needs a way (standard-level config,
-or `doc.py` flags) to:
-
-- choose which namespaces/sections are included and their order
-- choose section format
-- optional generated-date stamp on the rendered output
-- optional "jump back to top" (or per-section) links
-- optional per-entry link to the actual folder on disk - for the
-  Obsidian variant, `[folder-display-name](file:////home/user-name/folder)`
+Nothing at the moment.
 
 ---
 
@@ -60,14 +48,5 @@ accept or a manifest-declared capability, since every existing fixer's
 argparse rejects an unknown flag (the same constraint `--cache-dir` was
 made additive for). An undo command could read the record a `--fix` run
 leaves (`fs_org_kit/run_record.py`).
-
-### `basename-sync-v1`: what a relative `fixer_script` is relative to
-
-A relative `fixer_script` resolves against the runner's working
-directory, so the same standard works from one directory and fails
-from another. Resolving it against the standard's directory isn't
-available: a rule receives only its target and `params`. Open: require
-an absolute or `~` path (rejected as bad params otherwise), or resolve
-it against the target.
 
 ### GUI application for editing the TOML file

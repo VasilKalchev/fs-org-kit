@@ -71,6 +71,19 @@ def main() -> int:
         return 1
 
     fixer_script = params.get("fixer_script", "")
+    if not isinstance(fixer_script, str):
+        print("error: fixer_script must be a string", file=sys.stderr)
+        return 1
+    fixer_path = Path(os.path.expanduser(fixer_script))
+    # Checked before looking for violations, so a bad path shows on the
+    # first run. A relative one would depend on where the run was started,
+    # and a bare name would be looked up in PATH.
+    if fixer_script and not fixer_path.is_absolute():
+        print(f"error: fixer_script must be an absolute or ~ path, got {fixer_script!r}", file=sys.stderr)
+        return 1
+    if fixer_script and not fixer_path.is_file():
+        print(f"error: fixer_script is not a file: {fixer_path}", file=sys.stderr)
+        return 1
 
     roots = [Path(p) for p in args.paths]
     for root in roots:
@@ -94,11 +107,6 @@ def main() -> int:
             )
         )
         return 0
-
-    fixer_path = Path(fixer_script)
-    if not fixer_path.exists():
-        print(f"error: fixer_script does not exist: {fixer_path}", file=sys.stderr)
-        return 1
 
     # Windows has no shebang lines, so a .py file can't be started there
     launcher = [sys.executable] if os.name == "nt" and fixer_path.suffix.lower() == ".py" else []

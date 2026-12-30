@@ -8,8 +8,7 @@ directory.
 |---|---|
 | [`para/`](para/) | PARA (Projects / Areas / Resources / Archive). Glob path keys, `inherit`, and a fixer that moves a stale project into the archive. |
 
-Each example's `root` is relative, so run its commands from that
-example's own directory:
+Run an example's commands from its own directory:
 
 ```bash
 cd examples/para

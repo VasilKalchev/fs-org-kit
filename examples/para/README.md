@@ -68,9 +68,9 @@ pip install -e ".[dev]"
 cd examples/para
 ```
 
-**Run every command below from `examples/para/`.** The standard says
-`root = "./tree/"`, and a relative root resolves against the directory
-you run from, not against the file.
+The commands below name the standard by its bare file name, so run them
+from `examples/para/`. Its `root = "./tree/"` resolves against the folder
+the file is in, not the one you run from.
 
 ## 1. Validate the standard
 

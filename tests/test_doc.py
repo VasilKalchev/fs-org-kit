@@ -632,6 +632,63 @@ reason = "empty means abandoned"
         assert e.value.code == 2
 
 
+class TestSectionChoice:
+    BODY = """
+[paths."my prj/"]
+purpose = "Projects."
+group = {lifecycle = "ongoing", origin = ["self"]}
+
+[[paths."my prj/".rules.empty-v1]]
+reason = "r"
+
+[paths."area/*/"]
+purpose = "One area."
+group = {lifecycle = "ongoing", origin = ["self"]}
+"""
+
+    def _run(self, tmp_path, capsys, *extra):
+        assert main([str(write_standard(tmp_path, self.BODY)), *extra]) == 0
+        return capsys.readouterr().out
+
+    def test_only_the_chosen_sections_in_the_given_order(self, tmp_path, capsys):
+        out = self._run(tmp_path, capsys, "--sections", "rules, paths")
+        assert re.findall(r"^## (.+)$", out, re.M) == ["Table of Contents", "Rules", "Paths"]
+        assert "[`empty-v1`](#empty-v1)" in out
+
+    def test_links_into_a_left_out_section_become_text(self, tmp_path, capsys):
+        out = self._run(tmp_path, capsys, "--sections", "paths")
+        assert "| `empty-v1` |" in out
+        assert "| Lifecycle | `ongoing` |" in out
+        headings = {slug_for(h) for h in re.findall(r"^#+ (.+)$", out, re.M)}
+        assert set(re.findall(r"\]\(#([^)]+)\)", out)) <= headings
+
+        out = self._run(tmp_path, capsys, "--sections", "rules")
+        assert "- `my prj/` - r" in out
+
+    @pytest.mark.parametrize("names", ["paths,nope", ""])
+    def test_an_unknown_section_is_an_error(self, tmp_path, capsys, names):
+        with pytest.raises(SystemExit) as e:
+            main([str(write_standard(tmp_path, self.BODY)), "--sections", names])
+        assert e.value.code == 2
+        assert "known: overview, paths" in capsys.readouterr().err
+
+    def test_folder_links(self, tmp_path, capsys):
+        """A space is encoded, and a pattern gets none."""
+        out = self._run(tmp_path, capsys, "--folder-links")
+        links = re.findall(r"\[Open folder\]\((.+)\)", out)
+        assert links == [(tmp_path.resolve() / "my prj").as_uri()]
+        assert links[0].startswith("file:///") and links[0].endswith("/my%20prj")
+
+    def test_no_folder_links_by_default(self, tmp_path, capsys):
+        assert "file://" not in self._run(tmp_path, capsys)
+
+    @pytest.mark.parametrize("extra", [["--sections", "paths"], ["--folder-links"]])
+    def test_neither_goes_with_for(self, tmp_path, capsys, extra):
+        with pytest.raises(SystemExit) as e:
+            self._run(tmp_path, capsys, "--for", str(tmp_path), *extra)
+        assert e.value.code == 2
+
+
 class TestOutput:
     def test_a_missing_folder_is_an_error_not_a_traceback(self, tmp_path, capsys):
         std = write_standard(tmp_path, "")
