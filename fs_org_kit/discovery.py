@@ -121,10 +121,19 @@ SUPPORTED_PROTOCOL_MAJORS = frozenset({"1"})
 # nothing, so discovery says so instead of ignoring it silently. Defaults
 # are applied where each field is read below; a field absent from this
 # set has no reader and therefore no meaning.
-MANIFEST_KEYS = frozenset({
-    "version", "purpose", "severity", "scope", "protocol_version",
-    "overrides_bundled", "uses_cache", "sandbox", "params",
-})
+MANIFEST_KEYS = frozenset(
+    {
+        "version",
+        "purpose",
+        "severity",
+        "scope",
+        "protocol_version",
+        "overrides_bundled",
+        "uses_cache",
+        "sandbox",
+        "params",
+    }
+)
 
 
 def _scan_tier(
@@ -145,10 +154,14 @@ def _scan_tier(
             continue  # disabled, or an editor/interpreter artifact (__pycache__)
 
         if not child.is_dir():
-            issues.append(DiscoveryIssue(
-                IssueLevel.WARNING, tier, None,
-                f"unexpected file '{child.name}' in {tier.value} rules directory, ignored",
-            ))
+            issues.append(
+                DiscoveryIssue(
+                    IssueLevel.WARNING,
+                    tier,
+                    None,
+                    f"unexpected file '{child.name}' in {tier.value} rules directory, ignored",
+                )
+            )
             continue
 
         entry, child_issues = _load_rule(child, tier)
@@ -191,11 +204,15 @@ def _load_rule(child: Path, tier: Tier) -> tuple[RuleEntry | None, list[Discover
         return reject(IssueLevel.ERROR, rule_id, f"{manifest_path.name} could not be read: {e.strerror or e}")
 
     for key in sorted(set(manifest) - MANIFEST_KEYS):
-        issues.append(DiscoveryIssue(
-            IssueLevel.WARNING, tier, rule_id,
-            f"unknown manifest field '{key}', ignored - nothing reads it "
-            f"(valid: {', '.join(sorted(MANIFEST_KEYS))})",
-        ))
+        issues.append(
+            DiscoveryIssue(
+                IssueLevel.WARNING,
+                tier,
+                rule_id,
+                f"unknown manifest field '{key}', ignored - nothing reads it "
+                f"(valid: {', '.join(sorted(MANIFEST_KEYS))})",
+            )
+        )
 
     check_script = child / f"{rule_id}-check.py"
     if not check_script.is_file():
@@ -210,7 +227,8 @@ def _load_rule(child: Path, tier: Tier) -> tuple[RuleEntry | None, list[Discover
     manifest_major = str(version).split(".", 1)[0]
     if manifest_major != dir_major:
         return reject(
-            IssueLevel.ERROR, rule_id,
+            IssueLevel.ERROR,
+            rule_id,
             f"manifest version major ({manifest_major}) doesn't match directory suffix -v{dir_major}",
         )
 
@@ -226,7 +244,8 @@ def _load_rule(child: Path, tier: Tier) -> tuple[RuleEntry | None, list[Discover
         # validating - only an attachment that actually references this
         # rule will fail, at that specific site.
         return reject(
-            IssueLevel.WARNING, rule_id,
+            IssueLevel.WARNING,
+            rule_id,
             f"protocol_version {protocol_version!r} (major {protocol_major}) isn't one this runner "
             f"speaks (supports major {'/'.join(sorted(SUPPORTED_PROTOCOL_MAJORS))}) - excluded from "
             "the catalog until either side is updated",
@@ -248,11 +267,15 @@ def _load_rule(child: Path, tier: Tier) -> tuple[RuleEntry | None, list[Discover
 
     overrides_bundled = manifest.get("overrides_bundled", False)
     if overrides_bundled and tier == Tier.EXTERNAL:
-        issues.append(DiscoveryIssue(
-            IssueLevel.WARNING, tier, rule_id,
-            "external-tier rule claims overrides_bundled = true; ignored - "
-            "an unverified rule can never override another rule's identity",
-        ))
+        issues.append(
+            DiscoveryIssue(
+                IssueLevel.WARNING,
+                tier,
+                rule_id,
+                "external-tier rule claims overrides_bundled = true; ignored - "
+                "an unverified rule can never override another rule's identity",
+            )
+        )
         overrides_bundled = False
 
     sandbox_grants, sandbox_complaints = capabilities_for(manifest.get("sandbox"))
@@ -264,11 +287,15 @@ def _load_rule(child: Path, tier: Tier) -> tuple[RuleEntry | None, list[Discover
         # silently denying it would only produce a confusing runtime
         # failure with no way forward. Said out loud, though: the point
         # of the external tier is that nobody vouched for this rule.
-        issues.append(DiscoveryIssue(
-            IssueLevel.WARNING, tier, rule_id,
-            f"external-tier rule grants itself [sandbox] "
-            f"{', '.join(sorted(sandbox_grants))} - review the rule before relying on it",
-        ))
+        issues.append(
+            DiscoveryIssue(
+                IssueLevel.WARNING,
+                tier,
+                rule_id,
+                f"external-tier rule grants itself [sandbox] "
+                f"{', '.join(sorted(sandbox_grants))} - review the rule before relying on it",
+            )
+        )
 
     params = manifest.get("params", {})
     if not isinstance(params, dict):
@@ -344,8 +371,7 @@ def discover_rules(
 
     external_entries: dict[str, RuleEntry] = {}
     if include_external:
-        external_entries, external_issues = _scan_tier(
-            standard_dir / "rules.external", Tier.EXTERNAL)
+        external_entries, external_issues = _scan_tier(standard_dir / "rules.external", Tier.EXTERNAL)
         all_issues.extend(external_issues)
 
     catalog: dict[str, RuleEntry] = dict(bundled_entries)
@@ -355,22 +381,30 @@ def discover_rules(
             if own_entry.overrides_bundled:
                 catalog[rule_id] = own_entry
             else:
-                all_issues.append(DiscoveryIssue(
-                    IssueLevel.WARNING, Tier.OWN, rule_id,
-                    "same name as a bundled rule; bundled stays authoritative "
-                    f"(set overrides_bundled = true in {own_entry.manifest_path.name} "
-                    "to replace it intentionally)",
-                ))
+                all_issues.append(
+                    DiscoveryIssue(
+                        IssueLevel.WARNING,
+                        Tier.OWN,
+                        rule_id,
+                        "same name as a bundled rule; bundled stays authoritative "
+                        f"(set overrides_bundled = true in {own_entry.manifest_path.name} "
+                        "to replace it intentionally)",
+                    )
+                )
         else:
             catalog[rule_id] = own_entry
 
     for rule_id, ext_entry in external_entries.items():
         if rule_id in catalog:
-            all_issues.append(DiscoveryIssue(
-                IssueLevel.WARNING, Tier.EXTERNAL, rule_id,
-                f"same name as an existing {catalog[rule_id].tier.value} rule; "
-                "external rules can never override another rule, ignored",
-            ))
+            all_issues.append(
+                DiscoveryIssue(
+                    IssueLevel.WARNING,
+                    Tier.EXTERNAL,
+                    rule_id,
+                    f"same name as an existing {catalog[rule_id].tier.value} rule; "
+                    "external rules can never override another rule, ignored",
+                )
+            )
         else:
             catalog[rule_id] = ext_entry
 
@@ -390,8 +424,9 @@ if __name__ == "__main__":
     print(f"Discovered {len(found)} rule(s):")
     for rid, entry in sorted(found.items()):
         fixer = "yes" if entry.has_fixer else "no"
-        print(f"  {rid:30s} tier={entry.tier.value:9s} severity={entry.severity:6s} "
-              f"scope={entry.scope:7s} fixer={fixer}")
+        print(
+            f"  {rid:30s} tier={entry.tier.value:9s} severity={entry.severity:6s} scope={entry.scope:7s} fixer={fixer}"
+        )
 
     if found_issues:
         print(f"\n{len(found_issues)} issue(s):")

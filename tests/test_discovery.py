@@ -263,9 +263,7 @@ class TestDisabledRules:
     def _write_rule(self, directory: Path) -> None:
         directory.mkdir(parents=True)
         rule_id = directory.name
-        (directory / f"{rule_id}.toml").write_text(
-            'version = "1.0"\npurpose = "disabled"\n[params]\nnames = []\n'
-        )
+        (directory / f"{rule_id}.toml").write_text('version = "1.0"\npurpose = "disabled"\n[params]\nnames = []\n')
         (directory / f"{rule_id}-check.py").write_text('print("stub")')
 
     def test_underscore_prefixed_rule_is_skipped_silently(self, tmp_path):
@@ -358,9 +356,7 @@ class TestMalformedManifests:
     def test_a_quoted_false_is_not_a_boolean(self, tmp_path):
         """bool("false") is True - coercing would let a quoted "false"
         override a bundled rule."""
-        catalog, issues = self.own_rule(
-            tmp_path, self.HEAD + 'overrides_bundled = "false"\n[params]\nnames = []\n'
-        )
+        catalog, issues = self.own_rule(tmp_path, self.HEAD + 'overrides_bundled = "false"\n[params]\nnames = []\n')
         assert "odd-v1" not in catalog
         assert any("true or false" in i.message for i in self.rule_errors(issues))
 

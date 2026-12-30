@@ -84,10 +84,14 @@ def main() -> int:
         return 0
 
     if not fixer_script:
-        print(json.dumps({
-            "status": "unfixable",
-            "message": f"{len(violations)} stem(s) violate the standard, but no fixer_script is configured for this attachment",
-        }))
+        print(
+            json.dumps(
+                {
+                    "status": "unfixable",
+                    "message": f"{len(violations)} stem(s) violate the standard, but no fixer_script is configured for this attachment",
+                }
+            )
+        )
         return 0
 
     fixer_path = Path(fixer_script)
@@ -101,10 +105,14 @@ def main() -> int:
         info = violations[stem]
         argv = [
             str(fixer_path),
-            "--mode", mode,
-            "--stem", stem,
-            "--present", json.dumps(info["present"]),
-            "--missing", json.dumps(info["missing"]),
+            "--mode",
+            mode,
+            "--stem",
+            stem,
+            "--present",
+            json.dumps(info["present"]),
+            "--missing",
+            json.dumps(info["missing"]),
         ]
         try:
             result = subprocess.run(argv, capture_output=True, text=True, timeout=USER_SCRIPT_TIMEOUT_SECONDS)

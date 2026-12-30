@@ -49,7 +49,6 @@ def tree(root: Path, *relative_paths: str) -> None:
 
 
 class TestConsistentTrees:
-
     def test_year_month_day_chain_is_ok(self, tmp_path):
         tree(tmp_path, "2026/2026-03/2026-03-05/20260305_143000_notes.txt")
         assert status(run_check({}, tmp_path)) == "ok"
@@ -87,7 +86,6 @@ class TestConsistentTrees:
 
 
 class TestConflicts:
-
     def test_year_contradicting_its_parent_year(self, tmp_path):
         tree(tmp_path, "2025/2026-03-05/")
         payload = json.loads(run_check({}, tmp_path).stdout)
@@ -126,9 +124,7 @@ class TestConflicts:
     def test_a_conflict_is_not_re_reported_for_everything_beneath_it(self, tmp_path):
         """Descent continues with the pre-conflict state, so one bad
         folder is one violation, not one per file under it."""
-        tree(tmp_path,
-             "2025/2026-03/a.txt", "2025/2026-03/b.txt",
-             "2025/2026-03/deeper/c.txt")
+        tree(tmp_path, "2025/2026-03/a.txt", "2025/2026-03/b.txt", "2025/2026-03/deeper/c.txt")
         payload = json.loads(run_check({}, tmp_path).stdout)
         assert payload["message"].startswith("1 item(s)")
 
@@ -139,7 +135,6 @@ class TestConflicts:
 
 
 class TestRecognizedForms:
-
     @pytest.mark.parametrize("name", ["2026", "2026-03", "202603", "2026-03-05", "20260305"])
     def test_folder_forms_establish_a_constraint(self, tmp_path, name):
         tree(tmp_path, f"{name}/2027-01-01/")
@@ -161,7 +156,7 @@ class TestRecognizedForms:
         assert status(run_check({}, tmp_path)) == "violation"
 
     def test_a_dated_prefix_on_a_named_folder_is_not_recognized(self, tmp_path):
-        """"2026-03-05-holiday" is not one of the accepted date shapes -
+        """ "2026-03-05-holiday" is not one of the accepted date shapes -
         timestamp-format-v1 is the rule about how names are shaped."""
         tree(tmp_path, "2025/2026-03-05-holiday/")
         assert status(run_check({}, tmp_path)) == "ok"
@@ -172,7 +167,6 @@ class TestRecognizedForms:
 
 
 class TestRequireAllComponents:
-
     def test_off_by_default(self, tmp_path):
         tree(tmp_path, "Photos/")
         assert status(run_check({}, tmp_path)) == "ok"
@@ -193,7 +187,6 @@ class TestRequireAllComponents:
 
 
 class TestRecursive:
-
     def test_recursive_by_default(self, tmp_path):
         tree(tmp_path, "2026/deep/deeper/2025-01-01/")
         assert status(run_check({}, tmp_path)) == "violation"
@@ -211,7 +204,6 @@ class TestRecursive:
 
 
 class TestMessage:
-
     def test_truncates_past_ten_with_a_count(self, tmp_path):
         for i in range(12):
             tree(tmp_path, f"2025/2026-03-{i + 1:02d}/")
@@ -221,7 +213,6 @@ class TestMessage:
 
 
 class TestArguments:
-
     def test_rejects_fix_flag(self, tmp_path):
         """This rule has no fixer - --fix must be refused, not silently ignored."""
         assert run_check({}, tmp_path, fix=True).returncode != 0
@@ -237,13 +228,13 @@ class TestArguments:
     def test_malformed_params_json_is_broken(self, tmp_path):
         result = subprocess.run(
             [sys.executable, str(CHECK_SCRIPT), "--path", str(tmp_path), "--params", "{not json"],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
         )
         assert result.returncode != 0
 
 
 class TestRobustness:
-
     @pytest.mark.skipif(sys.platform == "win32", reason="symlink creation needs privileges on Windows")
     def test_a_symlink_back_up_the_tree_is_not_followed(self, tmp_path):
         tree(tmp_path, "2025/2025-03/notes.txt")
@@ -253,7 +244,7 @@ class TestRobustness:
         assert status(result) == "ok"
 
     def test_digits_naming_no_real_date_are_not_a_timestamp(self, tmp_path):
-        """"2025-13" has a timestamp's shape but there's no month 13 - it's
+        """ "2025-13" has a timestamp's shape but there's no month 13 - it's
         an ordinary name, so it can't contradict the 2026 above it."""
         tree(tmp_path, "2026/2025-13/notes.txt")
         assert status(run_check({}, tmp_path)) == "ok"

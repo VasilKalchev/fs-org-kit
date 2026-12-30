@@ -54,7 +54,6 @@ def icon_of(folder: Path) -> str:
 
 
 class TestNameMatching:
-
     def test_matching_folder_gets_its_icon(self, tmp_path):
         (tmp_path / "git").mkdir()
         result = verdict(run_check({"match": [GIT_RULE]}, tmp_path))
@@ -77,7 +76,6 @@ class TestNameMatching:
 
 
 class TestContentMatching:
-
     def test_contains_requires_a_direct_child(self, tmp_path):
         project = tmp_path / "project"
         project.mkdir()
@@ -143,7 +141,6 @@ class TestContentMatching:
 
 
 class TestOrdering:
-
     def test_first_match_wins(self, tmp_path):
         """Ordered, not scored - a declared order is something a person can
         read and reason about."""
@@ -172,7 +169,6 @@ class TestOrdering:
 
 
 class TestColorIsPreserved:
-
     def test_existing_color_is_kept(self, tmp_path):
         """This rule assigns meaning without disturbing whatever color
         scheme is in place."""
@@ -206,7 +202,6 @@ class TestColorIsPreserved:
 
 
 class TestTraversal:
-
     def test_not_recursive_by_default(self, tmp_path):
         (tmp_path / "outer" / "git").mkdir(parents=True)
         assert verdict(run_check({"match": [GIT_RULE]}, tmp_path))["status"] == "ok"
@@ -228,7 +223,6 @@ class TestTraversal:
 
 
 class TestDirectoryFileHandling:
-
     def test_other_keys_are_preserved(self, tmp_path):
         target = set_icon(tmp_path / "git", "folder-yellow", extra="Name=Repo\nSortOrder=1\n")
         verdict(run_fix({"match": [GIT_RULE]}, tmp_path))
@@ -245,7 +239,6 @@ class TestDirectoryFileHandling:
 
 
 class TestArgumentHandling:
-
     def test_checker_rejects_fix(self, tmp_path):
         assert run_check({"match": [GIT_RULE]}, tmp_path, fix=True).returncode != 0
 
@@ -293,7 +286,6 @@ class TestArgumentHandling:
 
 
 class TestRatioDenominator:
-
     def test_ratio_is_a_fraction_of_files_not_of_files_and_folders(self, tmp_path):
         """A subfolder whose name matches contains_any isn't one of the
         folder's files, so it can't push the fraction over the line."""

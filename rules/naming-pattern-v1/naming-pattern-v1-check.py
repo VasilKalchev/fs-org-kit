@@ -27,6 +27,7 @@ def iter_entries(root: Path, recursive: bool, exclude_globs: list):
     against the bare name, and an excluded folder takes its whole
     subtree with it - the same reading every bundled rule's `exclude`
     has. Symlinked folders are listed, never descended into."""
+
     def walk(folder: Path):
         try:
             children = sorted(folder.iterdir())

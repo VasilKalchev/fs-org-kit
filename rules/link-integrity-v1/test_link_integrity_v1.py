@@ -21,8 +21,7 @@ import pytest
 RULE_DIR = Path(__file__).parent
 CHECK_SCRIPT = RULE_DIR / "link-integrity-v1-check.py"
 
-LNK_CLSID = bytes([0x01, 0x14, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
-                   0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46])
+LNK_CLSID = bytes([0x01, 0x14, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46])
 
 
 def run_check(params: dict, path, fix: bool = False) -> subprocess.CompletedProcess:
@@ -54,11 +53,11 @@ def make_lnk(local_path: str, *, has_local: bool = True, clsid: bytes = LNK_CLSI
     suffix_offset = local_offset + len(encoded)
     body = bytearray(suffix_offset + 1)
     struct.pack_into("<III", body, 0, len(body), header_size, 0x01 if has_local else 0x00)
-    struct.pack_into("<I", body, 12, 0)               # VolumeIDOffset
+    struct.pack_into("<I", body, 12, 0)  # VolumeIDOffset
     struct.pack_into("<I", body, 16, local_offset)
-    struct.pack_into("<I", body, 20, 0)               # CommonNetworkRelativeLinkOffset
+    struct.pack_into("<I", body, 20, 0)  # CommonNetworkRelativeLinkOffset
     struct.pack_into("<I", body, 24, suffix_offset)
-    body[local_offset:local_offset + len(encoded)] = encoded
+    body[local_offset : local_offset + len(encoded)] = encoded
     return bytes(header) + bytes(body)
 
 
@@ -68,7 +67,6 @@ def desktop_entry(**fields) -> str:
 
 
 class TestSymlinks:
-
     def test_dangling_symlink_is_reported(self, tmp_path):
         (tmp_path / "link").symlink_to(tmp_path / "gone.txt")
         result = verdict(run_check({}, tmp_path))
@@ -119,31 +117,22 @@ class TestSymlinks:
 
 
 class TestDesktopEntries:
-
     def test_type_link_to_a_missing_file_is_reported(self, tmp_path):
-        (tmp_path / "x.desktop").write_text(
-            desktop_entry(Type="Link", URL=f"file://{tmp_path}/gone.txt")
-        )
+        (tmp_path / "x.desktop").write_text(desktop_entry(Type="Link", URL=f"file://{tmp_path}/gone.txt"))
         assert verdict(run_check({}, tmp_path))["status"] == "violation"
 
     def test_type_link_to_an_existing_file_is_ok(self, tmp_path):
         (tmp_path / "real.txt").write_text("x")
-        (tmp_path / "x.desktop").write_text(
-            desktop_entry(Type="Link", URL=f"file://{tmp_path}/real.txt")
-        )
+        (tmp_path / "x.desktop").write_text(desktop_entry(Type="Link", URL=f"file://{tmp_path}/real.txt"))
         assert verdict(run_check({}, tmp_path))["status"] == "ok"
 
     def test_percent_encoded_url_is_decoded(self, tmp_path):
         (tmp_path / "with space.txt").write_text("x")
-        (tmp_path / "x.desktop").write_text(
-            desktop_entry(Type="Link", URL=f"file://{tmp_path}/with%20space.txt")
-        )
+        (tmp_path / "x.desktop").write_text(desktop_entry(Type="Link", URL=f"file://{tmp_path}/with%20space.txt"))
         assert verdict(run_check({}, tmp_path))["status"] == "ok"
 
     def test_type_application_with_a_missing_program_is_reported(self, tmp_path):
-        (tmp_path / "app.desktop").write_text(
-            desktop_entry(Type="Application", Exec="/nonexistent/program %U")
-        )
+        (tmp_path / "app.desktop").write_text(desktop_entry(Type="Application", Exec="/nonexistent/program %U"))
         assert verdict(run_check({}, tmp_path))["status"] == "violation"
 
     def test_type_application_resolved_via_path_is_ok(self, tmp_path):
@@ -169,14 +158,11 @@ class TestDesktopEntries:
     def test_http_url_is_counted_but_never_judged(self, tmp_path):
         """This rule stays offline by choice, not because it couldn't ask
         the sandbox for `network` - see the manifest for why."""
-        (tmp_path / "x.desktop").write_text(
-            desktop_entry(Type="Link", URL="https://example.com/page")
-        )
+        (tmp_path / "x.desktop").write_text(desktop_entry(Type="Link", URL="https://example.com/page"))
         assert verdict(run_check({}, tmp_path))["status"] == "ok"
 
 
 class TestWindowsShortcuts:
-
     def test_lnk_pointing_at_a_missing_local_file_is_reported(self, tmp_path):
         (tmp_path / "s.lnk").write_bytes(make_lnk(str(tmp_path / "gone.txt")))
         assert verdict(run_check({}, tmp_path))["status"] == "violation"
@@ -240,7 +226,6 @@ class TestWindowsShortcuts:
 
 
 class TestTraversal:
-
     def test_nested_links_found_when_recursive(self, tmp_path):
         sub = tmp_path / "sub"
         sub.mkdir()
@@ -269,7 +254,6 @@ class TestTraversal:
 
 
 class TestArgumentHandling:
-
     def test_rejects_fix(self, tmp_path):
         assert run_check({}, tmp_path, fix=True).returncode != 0
 
@@ -295,7 +279,6 @@ class TestArgumentHandling:
 
 
 class TestTraversalAndExec:
-
     @pytest.mark.skipif(sys.platform == "win32", reason="symlink creation needs privileges on Windows")
     def test_a_symlinked_folder_is_not_descended_into_when_links_arent_checked(self, tmp_path):
         """With `symlink` out of `kinds`, a link to an ancestor used to be
@@ -312,7 +295,5 @@ class TestTraversalAndExec:
         app_dir.mkdir()
         program = app_dir / "run"
         program.write_text("")
-        (tmp_path / "app.desktop").write_text(
-            desktop_entry(Type="Application", Exec=f'"{program.as_posix()}" --flag')
-        )
+        (tmp_path / "app.desktop").write_text(desktop_entry(Type="Application", Exec=f'"{program.as_posix()}" --flag'))
         assert verdict(run_check({"kinds": ["desktop"]}, tmp_path))["status"] == "ok"

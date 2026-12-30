@@ -91,7 +91,9 @@ def merge_check(accumulated: dict, new_fields: tuple) -> tuple[dict, str | None]
     return updated, ("; ".join(conflicts) if conflicts else None)
 
 
-def walk(current_dir: Path, accumulated: dict, recursive: bool, require_all: bool, root: Path, violations: list) -> None:
+def walk(
+    current_dir: Path, accumulated: dict, recursive: bool, require_all: bool, root: Path, violations: list
+) -> None:
     try:
         children = sorted(current_dir.iterdir())
     except OSError:

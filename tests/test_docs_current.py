@@ -28,10 +28,25 @@ TESTING_MD = DOC_DIR / "TESTING.md"
 README_MD = REPO_ROOT / "README.md"
 
 NUMBER_WORDS = {
-    1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six",
-    7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven",
-    12: "twelve", 13: "thirteen", 14: "fourteen", 15: "fifteen",
-    16: "sixteen", 17: "seventeen", 18: "eighteen", 19: "nineteen",
+    1: "one",
+    2: "two",
+    3: "three",
+    4: "four",
+    5: "five",
+    6: "six",
+    7: "seven",
+    8: "eight",
+    9: "nine",
+    10: "ten",
+    11: "eleven",
+    12: "twelve",
+    13: "thirteen",
+    14: "fourteen",
+    15: "fifteen",
+    16: "sixteen",
+    17: "seventeen",
+    18: "eighteen",
+    19: "nineteen",
     20: "twenty",
 }
 
@@ -50,9 +65,18 @@ def rule_dirs() -> list[Path]:
 
 def scanned_files() -> list[Path]:
     """Every file whose text may reference a doc, excluding scratch space."""
-    patterns = ("*.md", "*.toml", "doc/*.md", "examples/*.md", "examples/*/*.md",
-                "fs_org_kit/*.py", "tests/*.py",
-                "rules/*/*.py", ".claude/skills/*/*.md", ".claude/skills/*/*.py")
+    patterns = (
+        "*.md",
+        "*.toml",
+        "doc/*.md",
+        "examples/*.md",
+        "examples/*/*.md",
+        "fs_org_kit/*.py",
+        "tests/*.py",
+        "rules/*/*.py",
+        ".claude/skills/*/*.md",
+        ".claude/skills/*/*.py",
+    )
     found = {p for pattern in patterns for p in REPO_ROOT.glob(pattern)}
     return sorted(p for p in found if p.name not in SCAN_EXCLUDE)
 
@@ -61,9 +85,10 @@ def scanned_files() -> list[Path]:
 def collected() -> Counter:
     """Test count per file, keyed by repo-relative path, from pytest itself."""
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", "--collect-only", "-q",
-         "-o", "addopts=", "-p", "no:cacheprovider"],
-        cwd=REPO_ROOT, capture_output=True, text=True,
+        [sys.executable, "-m", "pytest", "--collect-only", "-q", "-o", "addopts=", "-p", "no:cacheprovider"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
     )
     if result.returncode != 0:
         pytest.fail(f"collection failed:\n{result.stdout}\n{result.stderr}")
@@ -129,9 +154,11 @@ class TestRuleInventory:
         stale = []
         for path in [p for p in scanned_files() if p.suffix == ".md"]:
             text = path.read_text()
-            stale += [f"{path.relative_to(REPO_ROOT)}: {w}"
-                      for w in NUMBER_WORDS.values()
-                      if w != correct and f"{w} bundled rules" in text]
+            stale += [
+                f"{path.relative_to(REPO_ROOT)}: {w}"
+                for w in NUMBER_WORDS.values()
+                if w != correct and f"{w} bundled rules" in text
+            ]
         assert not stale
 
 
@@ -177,9 +204,9 @@ class TestTestingMdCounts:
         return claims
 
     def test_every_claimed_count_is_correct(self, collected):
-        wrong = {path: (claim, collected.get(path))
-                 for path, claim in self.claimed().items()
-                 if collected.get(path) != claim}
+        wrong = {
+            path: (claim, collected.get(path)) for path, claim in self.claimed().items() if collected.get(path) != claim
+        }
         assert not wrong, f"stated (claimed, actual): {wrong}"
 
     def test_bundled_aggregate_is_correct(self, collected):

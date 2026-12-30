@@ -23,7 +23,7 @@ CHECK_SCRIPT = Path(__file__).resolve().parent / "naming-pattern-v1-check.py"
 
 # The two reference patterns the manifest documents, tested as written.
 PORTABLE_CHARSET = r'[<>:"|?*\\]'
-DEFAULT_NAMES = r'^[Nn]ew [Ff]older(\s*\(\d+\))?$|^Untitled(\s+\d+)?(\.[A-Za-z0-9]+)?$|^[Cc]opy [Oo]f .+$'
+DEFAULT_NAMES = r"^[Nn]ew [Ff]older(\s*\(\d+\))?$|^Untitled(\s+\d+)?(\.[A-Za-z0-9]+)?$|^[Cc]opy [Oo]f .+$"
 
 
 def run_check(params: dict, path: Path, fix: bool = False) -> subprocess.CompletedProcess:
@@ -86,7 +86,6 @@ class TestDisallowMode:
 
 
 class TestMatchingSemantics:
-
     def test_pattern_is_unanchored_and_matches_anywhere(self, tmp_path):
         """Documented behavior: search, not fullmatch - write ^...$ yourself."""
         (tmp_path / "prefix-draft-suffix.txt").touch()
@@ -113,7 +112,6 @@ class TestMatchingSemantics:
 
 
 class TestTarget:
-
     def test_target_files_ignores_folder_names(self, tmp_path):
         (tmp_path / "Bad Folder").mkdir()
         (tmp_path / "good.txt").touch()
@@ -135,7 +133,6 @@ class TestTarget:
 
 
 class TestTraversal:
-
     def test_recursive_by_default(self, tmp_path):
         nested = tmp_path / "sub"
         nested.mkdir()
@@ -181,7 +178,6 @@ class TestTraversal:
 
 
 class TestMessage:
-
     def test_truncates_past_ten_with_a_count(self, tmp_path):
         for i in range(13):
             (tmp_path / f"BAD{i:02d}.txt").touch()
@@ -192,7 +188,6 @@ class TestMessage:
 
 
 class TestArguments:
-
     def test_rejects_fix_flag(self, tmp_path):
         """This rule has no fixer - --fix must be refused, not silently ignored."""
         result = run_check({"pattern": "x", "mode": "allow"}, tmp_path, fix=True)
@@ -233,7 +228,8 @@ class TestArguments:
     def test_malformed_params_json_is_broken(self, tmp_path):
         result = subprocess.run(
             [sys.executable, str(CHECK_SCRIPT), "--path", str(tmp_path), "--params", "{not json"],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
         )
         assert result.returncode != 0
 

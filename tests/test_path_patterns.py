@@ -5,12 +5,10 @@ Run with: python -m pytest tests/test_path_patterns.py -v
 Or simply: python -m pytest tests/
 """
 
-
 from fs_org_kit.path_patterns import expand_pattern, is_pattern, patterns_may_overlap
 
 
 class TestIsPattern:
-
     def test_literal_path_is_not_a_pattern(self):
         assert is_pattern("media/img/") is False
 
@@ -28,7 +26,6 @@ class TestIsPattern:
 
 
 class TestPatternsMayOverlapFixedLength:
-
     def test_two_distinct_literals_never_overlap(self):
         assert patterns_may_overlap("a/b/", "a/c/") is False
 
@@ -56,7 +53,6 @@ class TestPatternsMayOverlapFixedLength:
 
 
 class TestPatternsMayOverlapDoubleStar:
-
     def test_doublestar_vs_different_literal_root_no_overlap(self):
         assert patterns_may_overlap("a/*/b/", "c/**") is False
 
@@ -71,7 +67,6 @@ class TestPatternsMayOverlapDoubleStar:
 
 
 class TestExpandPattern:
-
     def test_matches_only_directories(self, tmp_path):
         (tmp_path / "folder-a" / "one" / "some-folder").mkdir(parents=True)
         (tmp_path / "folder-a" / "two" / "some-folder").mkdir(parents=True)

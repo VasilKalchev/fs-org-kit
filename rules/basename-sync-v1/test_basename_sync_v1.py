@@ -35,7 +35,6 @@ def run(script: Path, params: dict, *paths: Path, fix: bool = False) -> subproce
 
 
 class TestSharedMode:
-
     def test_ok_when_complete(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
         a.mkdir()
@@ -59,7 +58,6 @@ class TestSharedMode:
 
 
 class TestExclusiveMode:
-
     def test_ok_when_disjoint(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
         a.mkdir()
@@ -82,7 +80,6 @@ class TestExclusiveMode:
 
 
 class TestRecursiveMatching:
-
     def test_folder_structure_aware_same_name_different_folder_no_match(self, tmp_path):
         """Same filename in a DIFFERENT subfolder must not satisfy the match."""
         a, b = tmp_path / "a", tmp_path / "b"
@@ -103,7 +100,6 @@ class TestRecursiveMatching:
 
 
 class TestFilters:
-
     def test_exclude_filters_out_matches(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
         a.mkdir()
@@ -115,7 +111,6 @@ class TestFilters:
 
 
 class TestValidation:
-
     def test_mode_has_no_default_and_is_required(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
         a.mkdir()
@@ -132,7 +127,6 @@ class TestValidation:
 
 
 class TestFixer:
-
     def _make_fake_script(self, tmp_path: Path, fail_on: str = "__never__") -> Path:
         script = tmp_path / "fake_fixer.py"
         script.write_text(f'''#!/usr/bin/env python3
@@ -219,7 +213,6 @@ sys.exit(0)
 
 
 class TestExcludeByBareName:
-
     def test_exclude_matches_a_bare_name_at_any_depth(self, tmp_path):
         a, b = tmp_path / "a", tmp_path / "b"
         (a / "album").mkdir(parents=True)

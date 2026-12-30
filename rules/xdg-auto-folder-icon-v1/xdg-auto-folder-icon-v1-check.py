@@ -20,7 +20,6 @@ import sys
 from _shared import BadParams, evaluate, fail, read_settings, summarize
 
 
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--path", required=True)
@@ -44,10 +43,14 @@ def main() -> int:
 
     described = [f"{rel} ({current or 'no icon'} -> {desired})" for rel, current, desired in findings]
     shown = summarize(described)
-    print(json.dumps({
-        "status": "violation",
-        "message": f"{len(findings)} folder(s) don't have the icon their name or contents call for: {shown}",
-    }))
+    print(
+        json.dumps(
+            {
+                "status": "violation",
+                "message": f"{len(findings)} folder(s) don't have the icon their name or contents call for: {shown}",
+            }
+        )
+    )
     return 0
 
 

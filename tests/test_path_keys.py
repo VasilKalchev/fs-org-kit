@@ -16,7 +16,6 @@ from conftest import minimal_meta, validate
 
 
 class TestKeyShape:
-
     def test_a_relative_key_is_not_absolute(self):
         assert not is_absolute_key("area/inv/")
 
@@ -85,7 +84,10 @@ class TestComparisonKey:
 # Validator / runner integration
 # ---------------------------------------------------------------------
 
-BOILERPLATE_HEAD = 'root = "~/usr/"\n\n' + minimal_meta() + '''
+BOILERPLATE_HEAD = (
+    'root = "~/usr/"\n\n'
+    + minimal_meta()
+    + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -93,16 +95,17 @@ required = ["purpose"]
 [paths.attributes.group]
 names = ["lifecycle"]
 required = ["lifecycle"]
-'''
+"""
+)
 
-BOILERPLATE_TAIL = '''
+BOILERPLATE_TAIL = """
 [enums.group.lifecycle]
 ongoing = "x"
 
 [tags]
 [abbreviations]
 [folders]
-'''
+"""
 
 
 def entry(key: str) -> str:
@@ -141,9 +144,8 @@ class TestValidatorOutOfRootKeys:
 
 
 class TestValidatorOverlapAcrossTheRootBoundary:
-
     def test_inside_and_outside_lookalikes_do_not_collide(self, tmp_path):
-        """"/srv/*/" and "srv/*/" name different places; flagging them as
+        """ "/srv/*/" and "srv/*/" name different places; flagging them as
         overlapping would be a false positive."""
         standard = BOILERPLATE_HEAD + entry("/srv/*/") + entry("srv/*/") + BOILERPLATE_TAIL
         issues, _ = validate(standard, tmp_path)
@@ -170,7 +172,6 @@ class TestValidatorOverlapAcrossTheRootBoundary:
 
 
 class TestRunnerResolvesOutsideRootTargets:
-
     def _invocations(self, std_text: str, tmp_path: Path, root: Path):
         data = tomllib.loads(std_text)
         _, validator = validate(std_text, tmp_path)
@@ -207,7 +208,6 @@ class TestRunnerResolvesOutsideRootTargets:
 
 
 class TestExpandPatternOutsideRoot:
-
     def test_absolute_pattern_globs_from_the_filesystem_anchor(self, tmp_path):
         """Path.glob refuses an absolute pattern outright, so expand_pattern
         has to split off the anchor itself."""

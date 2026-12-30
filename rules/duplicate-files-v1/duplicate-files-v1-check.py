@@ -36,6 +36,7 @@ MAX_FILES_SHOWN_PER_GROUP = 5
 # Cache
 # ---------------------------------------------------------------------
 
+
 class HashCache:
     """A (path, algorithm) -> digest store, valid only while the file's
     size and mtime are both unchanged.
@@ -48,8 +49,8 @@ class HashCache:
 
     def __init__(self, conn: sqlite3.Connection | None):
         self.conn = conn
-        self._hits: list[tuple[int, str, str]] = []   # (seen_at, path, algorithm) to refresh
-        self._writes: list[tuple] = []                # full rows to upsert
+        self._hits: list[tuple[int, str, str]] = []  # (seen_at, path, algorithm) to refresh
+        self._writes: list[tuple] = []  # full rows to upsert
 
     @classmethod
     def open(cls, directory: Path | None) -> "HashCache":
@@ -122,9 +123,7 @@ class HashCache:
             swept = 0
             if ttl_days > 0:
                 cutoff = int(time.time()) - ttl_days * 86400
-                swept = self.conn.execute(
-                    "DELETE FROM hashes WHERE seen_at < ?", (cutoff,)
-                ).rowcount
+                swept = self.conn.execute("DELETE FROM hashes WHERE seen_at < ?", (cutoff,)).rowcount
             self.conn.commit()
             if swept > 0:
                 # DELETE only marks pages free for reuse inside the file -
@@ -145,12 +144,12 @@ class HashCache:
 # Scanning and hashing
 # ---------------------------------------------------------------------
 
+
 def normalize_extensions(extensions: list) -> set:
     return {str(e).lower().lstrip(".") for e in extensions}
 
 
-def collect_files(root: Path, base: Path, recursive: bool, extensions: set,
-                   exclude_globs: list, min_size: int):
+def collect_files(root: Path, base: Path, recursive: bool, extensions: set, exclude_globs: list, min_size: int):
     """Yields (abs_path, stat_result) for every file under `root` that
     passes the filters, via os.scandir() so each entry's type comes from
     the same directory read that found it - Path.rglob()/glob() yield
@@ -212,6 +211,7 @@ def digest_for(path: Path, st, algorithm: str, cache: HashCache) -> str:
 # Reporting
 # ---------------------------------------------------------------------
 
+
 def format_message(groups: list, cross: bool) -> str:
     """Groups are lists of (root, abs_path). In single scope the one
     root is implied, so paths show relative to it; in cross scope the
@@ -221,22 +221,16 @@ def format_message(groups: list, cross: bool) -> str:
 
     rendered = []
     for group in shown:
-        files = sorted(
-            str(p) if cross else p.relative_to(root).as_posix()
-            for root, p in group
-        )
+        files = sorted(str(p) if cross else p.relative_to(root).as_posix() for root, p in group)
         extra = f", +{len(files) - MAX_FILES_SHOWN_PER_GROUP} more" if len(files) > MAX_FILES_SHOWN_PER_GROUP else ""
         rendered.append("[" + ", ".join(files[:MAX_FILES_SHOWN_PER_GROUP]) + extra + "]")
 
     scope_note = "spanning 2+ of the given paths" if cross else "within this path"
-    return (
-        f"{len(groups)} group(s) of identical files {scope_note}: "
-        + ", ".join(rendered)
-        + more_groups
-    )
+    return f"{len(groups)} group(s) of identical files {scope_note}: " + ", ".join(rendered) + more_groups
 
 
 # ---------------------------------------------------------------------
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()

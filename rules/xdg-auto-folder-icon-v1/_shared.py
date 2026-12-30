@@ -32,8 +32,17 @@ ICON_KEY = "Icon"
 COLOR_PLACEHOLDER = "{color}"
 
 DEFAULT_COLORS = [
-    "black", "blue", "brown", "cyan", "green", "grey",
-    "magenta", "orange", "red", "violet", "yellow",
+    "black",
+    "blue",
+    "brown",
+    "cyan",
+    "green",
+    "grey",
+    "magenta",
+    "orange",
+    "red",
+    "violet",
+    "yellow",
 ]
 
 CONDITION_KEYS = ("name", "contains", "contains_any", "ratio", "empty")
@@ -71,7 +80,7 @@ def parse_color(icon: str, prefix: str, colors: list) -> str:
     Same grammar as xdg-inherit-folder-icon-color-v1: <prefix>-<color>-<variant>."""
     if not icon or (icon != prefix and not icon.startswith(prefix + "-")):
         return ""
-    remainder = icon[len(prefix):].lstrip("-")
+    remainder = icon[len(prefix) :].lstrip("-")
     head = remainder.partition("-")[0]
     return head if head in colors else ""
 
@@ -175,12 +184,16 @@ def build_matchers(raw: object) -> list:
         if empty is not None and not isinstance(empty, bool):
             raise BadParams(f"match[{i}].empty must be true or false")
 
-        matchers.append(Matcher(
-            icon=icon, name=pattern,
-            contains=list(item.get("contains", [])),
-            contains_any=list(item.get("contains_any", [])),
-            ratio=float(ratio), empty=empty,
-        ))
+        matchers.append(
+            Matcher(
+                icon=icon,
+                name=pattern,
+                contains=list(item.get("contains", [])),
+                contains_any=list(item.get("contains_any", [])),
+                ratio=float(ratio),
+                empty=empty,
+            )
+        )
     return matchers
 
 
@@ -211,9 +224,13 @@ def read_settings(raw_params: str, path: str) -> Settings:
         raise BadParams("exclude must be a list of glob strings")
 
     return Settings(
-        root=root, matchers=build_matchers(params.get("match")),
-        default_color=default_color, colors=colors, prefix=prefix,
-        recursive=bool(params.get("recursive", False)), exclude=exclude,
+        root=root,
+        matchers=build_matchers(params.get("match")),
+        default_color=default_color,
+        colors=colors,
+        prefix=prefix,
+        recursive=bool(params.get("recursive", False)),
+        exclude=exclude,
     )
 
 

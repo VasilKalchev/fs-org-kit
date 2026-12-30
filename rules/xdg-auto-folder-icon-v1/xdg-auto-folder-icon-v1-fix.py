@@ -21,7 +21,6 @@ import sys
 from _shared import BadParams, evaluate, fail, read_settings, summarize, write_icon
 
 
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--path", required=True)
@@ -55,10 +54,14 @@ def main() -> int:
             failed.append(f"{rel} ({e})")
 
     if not failed:
-        print(json.dumps({
-            "status": "fixed",
-            "message": f"{len(written)} folder icon(s) set: {summarize(written)}",
-        }))
+        print(
+            json.dumps(
+                {
+                    "status": "fixed",
+                    "message": f"{len(written)} folder icon(s) set: {summarize(written)}",
+                }
+            )
+        )
         return 0
 
     parts = []
