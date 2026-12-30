@@ -128,7 +128,11 @@ from fs_org_kit.path_keys import resolve_key
 from fs_org_kit.path_patterns import expand_pattern, is_pattern
 from fs_org_kit.sandbox import Policy, child_env, child_io_env
 from fs_org_kit.validator import (
-    StandardLoadError, add_discovery_args, load_and_validate, should_color, use_utf8_output,
+    StandardLoadError,
+    add_discovery_args,
+    load_and_validate,
+    should_color,
+    use_utf8_output,
 )
 
 DEFAULT_TIMEOUT_SECONDS = 30.0
@@ -161,11 +165,12 @@ _FINDINGS = frozenset({"violation", "unfixable"})
 # Data types
 # ---------------------------------------------------------------------
 
+
 @dataclass
 class Invocation:
     rule_id: str
     entry: RuleEntry
-    location: str          # dotted TOML location, for reporting
+    location: str  # dotted TOML location, for reporting
     reason: str
     params: dict[str, Any]
     target_path: Path | None = None
@@ -194,24 +199,27 @@ class Invocation:
         matches, so every cross-scope invocation would silently fall back
         to absolute paths and report in a different format from every
         single-target one."""
+
         def shorten(p: Path) -> str:
             try:
                 return str(p.relative_to(relative_to))
             except ValueError:
                 return str(p)  # genuinely outside (e.g. root elsewhere) - show absolute
+
         return ", ".join(shorten(p) for p in self.targets)
 
 
 @dataclass
 class RunResult:
     invocation: Invocation
-    status: str      # "ok" | "violation" | "fixed" | "unfixable" | "broken" | "skipped" | "silenced"
+    status: str  # "ok" | "violation" | "fixed" | "unfixable" | "broken" | "skipped" | "silenced"
     message: str = ""
 
 
 # ---------------------------------------------------------------------
 # Resolving the standard into invocations
 # ---------------------------------------------------------------------
+
 
 def _resolve_params(entry: RuleEntry, inst: dict[str, Any]) -> dict[str, Any]:
     inst_params = inst.get("params", {})
@@ -226,6 +234,7 @@ def _resolve_params(entry: RuleEntry, inst: dict[str, Any]) -> dict[str, Any]:
 # (RuleAttachment objects). Every call site that builds Invocations reads
 # instances this way first, so "what counts as one attachment" can't
 # drift between them.
+
 
 def _iter_raw_instances(
     rules_table: Any, catalog: dict[str, RuleEntry]
@@ -265,7 +274,9 @@ def _emit(
     reason = inst.get("reason", "")
     params = _resolve_params(entry, inst)
     loc = f"{loc_prefix}.rules.{rule_id}[{index}]{origin_note or ''}"
-    invocations.append(Invocation(rule_id, entry, loc, reason, params, target_path=target_path, target_paths=target_paths))
+    invocations.append(
+        Invocation(rule_id, entry, loc, reason, params, target_path=target_path, target_paths=target_paths)
+    )
 
 
 def _add_invocations(
@@ -283,9 +294,7 @@ def _add_invocations(
             _emit(invocations, rule_id, entry, i, inst, origin_note, loc_prefix, target_path=abs_path)
 
 
-def _resolve_active_targets(
-    resolved_paths: dict[str, ResolvedEntry], root_dir: Path
-) -> list[tuple[str, Path]]:
+def _resolve_active_targets(resolved_paths: dict[str, ResolvedEntry], root_dir: Path) -> list[tuple[str, Path]]:
     """The cataloged paths that exist on disk right now - the only ones
     any rule gets invoked against. One that isn't there is simply skipped:
     a catalog is a description of where things go, not an assertion that
@@ -359,16 +368,16 @@ def collect_invocations(
     # excluded + this entry's own, merged
     for key, abs_path in active_targets:
         resolved = resolved_paths[key]
-        _add_invocations(
-            invocations, _iter_resolved_instances(resolved.rules, catalog), [abs_path], f'paths."{key}"'
-        )
+        _add_invocations(invocations, _iter_resolved_instances(resolved.rules, catalog), [abs_path], f'paths."{key}"')
 
     # paths.rules blanket - every *cataloged* path that currently exists.
     # The blanket table itself isn't an entry that can use `inherit`, so
     # this stays on the raw-dict path, same as before.
     _add_invocations(
-        invocations, _iter_raw_instances(paths.get("rules"), catalog),
-        [abs_path for _key, abs_path in active_targets], "paths",
+        invocations,
+        _iter_raw_instances(paths.get("rules"), catalog),
+        [abs_path for _key, abs_path in active_targets],
+        "paths",
     )
 
     # paths.cross
@@ -401,8 +410,10 @@ def collect_invocations(
             if not matches:
                 continue
             _add_invocations(
-                invocations, _iter_resolved_instances(with_rules[name].rules, catalog),
-                matches, f'folders.reserved."{name}"',
+                invocations,
+                _iter_resolved_instances(with_rules[name].rules, catalog),
+                matches,
+                f'folders.reserved."{name}"',
             )
 
     # {ref = "dotted.path"} param values (see fs_org_kit.param_refs) are
@@ -426,6 +437,7 @@ def collect_invocations(
 # ---------------------------------------------------------------------
 # Invoking rule scripts
 # ---------------------------------------------------------------------
+
 
 def invoke_script(
     script: Path,
@@ -471,8 +483,13 @@ def invoke_script(
 
     try:
         result = subprocess.run(
-            argv, capture_output=True, text=True, encoding="utf-8", errors="replace",
-            timeout=timeout, env=child_io_env(env),
+            argv,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            env=child_io_env(env),
         )
     except subprocess.TimeoutExpired:
         return RunResult(invocation, "broken", f"timed out after {timeout:.0f}s")
@@ -551,6 +568,7 @@ def run_invocation(
 # Reporting
 # ---------------------------------------------------------------------
 
+
 def _format_result(result: RunResult, standard_dir: Path, color: bool) -> str:
     tag = result.status.upper()
     c = _COLOR.get(result.status)
@@ -588,6 +606,7 @@ def _print_summary(results: list[RunResult], color: bool) -> None:
 # CLI
 # ---------------------------------------------------------------------
 
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -598,22 +617,27 @@ def main(argv: list[str] | None = None) -> int:
     add_discovery_args(parser)
     parser.add_argument("--no-color", action="store_true", help="disable colored output")
     parser.add_argument(
-        "--no-sandbox", action="store_true",
+        "--no-sandbox",
+        action="store_true",
         help="run rule scripts directly, without the audit-hook harness (fs_org_kit.sandbox) that "
-             "blocks network, subprocess, native calls, and out-of-policy writes",
+        "blocks network, subprocess, native calls, and out-of-policy writes",
     )
     parser.add_argument(
-        "--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS,
+        "--timeout",
+        type=float,
+        default=DEFAULT_TIMEOUT_SECONDS,
         help=f"seconds allowed per rule invocation before it's treated as broken (default {DEFAULT_TIMEOUT_SECONDS:.0f}s) "
-             f"- raise this for fixers that shell out to slow external tools (e.g. audio transcoding)",
+        f"- raise this for fixers that shell out to slow external tools (e.g. audio transcoding)",
     )
     args = parser.parse_args(argv)
     use_utf8_output()
 
     try:
         data, validator, warnings = load_and_validate(
-            args.path, include_external=args.include_external,
-            bundled_rules_dir=args.rules_dir, before="running rules",
+            args.path,
+            include_external=args.include_external,
+            bundled_rules_dir=args.rules_dir,
+            before="running rules",
         )
     except StandardLoadError as e:
         print(f"error: {e}", file=sys.stderr)

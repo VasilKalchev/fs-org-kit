@@ -88,7 +88,13 @@ except ModuleNotFoundError:  # Python < 3.11
 
 from fs_org_kit.discovery import IssueLevel, RuleEntry, discover_rules
 from fs_org_kit.fields import (
-    ATTRIBUTES, GROUP, RULES, STRUCTURAL_KEYS, FieldSpec, iter_rule_instances, parse_field_spec,
+    ATTRIBUTES,
+    GROUP,
+    RULES,
+    STRUCTURAL_KEYS,
+    FieldSpec,
+    iter_rule_instances,
+    parse_field_spec,
 )
 from fs_org_kit.inherit import InheritIssue, ResolvedEntry, RuleAttachment, own_fields, resolve_entries
 from fs_org_kit.param_refs import expand_params
@@ -114,10 +120,10 @@ META_KEYS_UNDER_RESERVED = {"prefix"}
 # Source-location resolution (best-effort, regex-based - not a full AST)
 # ---------------------------------------------------------------------
 
-_ARRAY_HEADER_RE = re.compile(r'^\[\[(.+)\]\]$')
-_TABLE_HEADER_RE = re.compile(r'^\[(.+)\]$')
-_TOP_KEY_RE = re.compile(r'^([A-Za-z0-9_-]+)\s*=')
-_INDEX_RE = re.compile(r'^(.*)\[(\d+)\]$')
+_ARRAY_HEADER_RE = re.compile(r"^\[\[(.+)\]\]$")
+_TABLE_HEADER_RE = re.compile(r"^\[(.+)\]$")
+_TOP_KEY_RE = re.compile(r"^([A-Za-z0-9_-]+)\s*=")
+_INDEX_RE = re.compile(r"^(.*)\[(\d+)\]$")
 
 
 def _index_source(text: str) -> tuple[dict[str, list[int]], dict[str, int]]:
@@ -197,8 +203,12 @@ def build_validator(
     header_occurrences, key_lines = _index_source(raw_text)
     standard_dir = path.resolve().parent
     return Validator(
-        data, standard_dir, header_occurrences, key_lines,
-        include_external=include_external, bundled_rules_dir=bundled_rules_dir,
+        data,
+        standard_dir,
+        header_occurrences,
+        key_lines,
+        include_external=include_external,
+        bundled_rules_dir=bundled_rules_dir,
     )
 
 
@@ -213,7 +223,11 @@ def load_and_validate(
     e.g. "running rules"."""
     raw_text, data = load_standard(path)
     validator = build_validator(
-        path, raw_text, data, include_external=include_external, bundled_rules_dir=bundled_rules_dir,
+        path,
+        raw_text,
+        data,
+        include_external=include_external,
+        bundled_rules_dir=bundled_rules_dir,
     )
     issues = validator.run()
     errors = [i for i in issues if i.level == "error"]
@@ -229,11 +243,14 @@ def add_discovery_args(parser: argparse.ArgumentParser) -> None:
     """The rule-discovery flags every one of the three CLIs takes, so
     they can't drift apart in name, type or help text."""
     parser.add_argument(
-        "--include-external", action="store_true",
+        "--include-external",
+        action="store_true",
         help="also discover rules.external/ (never included by default)",
     )
     parser.add_argument(
-        "--rules-dir", type=Path, default=None,
+        "--rules-dir",
+        type=Path,
+        default=None,
         help="override where bundled rules are discovered from",
     )
 
@@ -277,9 +294,7 @@ def _split_location(location: str) -> list[str]:
     return segments
 
 
-def _resolve_line(
-    location: str, header_occurrences: dict[str, list[int]], key_lines: dict[str, int]
-) -> int | None:
+def _resolve_line(location: str, header_occurrences: dict[str, list[int]], key_lines: dict[str, int]) -> int | None:
     raw_segments = _split_location(location)
     index: int | None = None
     clean_segments: list[str] = []
@@ -329,17 +344,18 @@ def _classify_location(location: str) -> str:
 # Issue reporting
 # ---------------------------------------------------------------------
 
+
 @dataclass
 class Issue:
-    level: str      # "error" | "warning"
-    location: str   # dotted path into the TOML, e.g. paths."path/a/".lifecycle
+    level: str  # "error" | "warning"
+    location: str  # dotted path into the TOML, e.g. paths."path/a/".lifecycle
     message: str
     line: int | None = None
     code: str = ""  # stable slug for warnings, usable with --ignore-warning
 
     @property
     def kind(self) -> str:
-        """"validation" (schema/structural correctness) or "lint"
+        """ "validation" (schema/structural correctness) or "lint"
         (style/convention). Derived rather than stored: an error is always
         a validation failure, and a warning's kind is a property of its
         code, recorded once in WARNING_CODES. Storing it separately let
@@ -370,20 +386,23 @@ def _format_issue(issue: Issue, filename: str, color: bool) -> str:
 # filtering; not enforced, so a typo'd --ignore-warning value just silently
 # matches nothing rather than erroring.
 WARNING_CODES = {
-    "root-trailing-slash":         ("lint",       "root doesn't end with a trailing slash"),
-    "version-format":              ("lint",       "schema_version doesn't look like major.minor"),
-    "no-paths":                    ("lint",       'no standardized [paths."..."] entries found'),
+    "root-trailing-slash": ("lint", "root doesn't end with a trailing slash"),
+    "version-format": ("lint", "schema_version doesn't look like major.minor"),
+    "no-paths": ("lint", 'no standardized [paths."..."] entries found'),
     "missing-path-attribute-list": ("validation", "the paths namespace declares no fields at all"),
-    "path-trailing-slash":         ("lint",       "a path key doesn't end with a trailing slash"),
-    "reserved-name-prefix":        ("lint",       "a reserved folder name doesn't start with `_`"),
-    "unknown-path-field":          ("validation", "an entry has a field its namespace never declared"),
-    "missing-grouping-enum":       ("validation", "a grouping field has no vocabulary under enums.<namespace>.<field>"),
-    "empty-list-item":             ("lint",       "a list field has empty placeholder entries"),
-    "unknown-param":               ("validation", "an attachment passes a param not declared in the rule manifest"),
-    "rule-discovery-warning":      ("validation", "non-fatal issue found during rule discovery (collision, suspicious flag)"),
-    "inherit-issue":               ("validation", "non-fatal issue resolving `inherit` (dead exclude_rules entry, etc.)"),
-    "unknown-tag-field":           ("validation", "a tag namespace declares a key nothing reads"),
-    "empty-tag-vocabulary":        ("validation", "a tag namespace declares no values"),
+    "path-trailing-slash": ("lint", "a path key doesn't end with a trailing slash"),
+    "reserved-name-prefix": ("lint", "a reserved folder name doesn't start with `_`"),
+    "unknown-path-field": ("validation", "an entry has a field its namespace never declared"),
+    "missing-grouping-enum": ("validation", "a grouping field has no vocabulary under enums.<namespace>.<field>"),
+    "empty-list-item": ("lint", "a list field has empty placeholder entries"),
+    "unknown-param": ("validation", "an attachment passes a param not declared in the rule manifest"),
+    "rule-discovery-warning": (
+        "validation",
+        "non-fatal issue found during rule discovery (collision, suspicious flag)",
+    ),
+    "inherit-issue": ("validation", "non-fatal issue resolving `inherit` (dead exclude_rules entry, etc.)"),
+    "unknown-tag-field": ("validation", "a tag namespace declares a key nothing reads"),
+    "empty-tag-vocabulary": ("validation", "a tag namespace declares no values"),
 }
 
 # What a [tags."<namespace>"] table may carry. `values` is the vocabulary
@@ -417,12 +436,12 @@ class Validator:
         self.header_occurrences = header_occurrences or {}
         self.key_lines = key_lines or {}
         self.issues: list[Issue] = []
-        self.rule_catalog: dict[str, RuleEntry] = {}   # populated by _load_rule_catalog
-        self.resolved_paths: dict[str, ResolvedEntry] = {}     # populated by _load_inheritance
-        self.resolved_folders: dict[str, ResolvedEntry] = {}   # populated by _load_inheritance
+        self.rule_catalog: dict[str, RuleEntry] = {}  # populated by _load_rule_catalog
+        self.resolved_paths: dict[str, ResolvedEntry] = {}  # populated by _load_inheritance
+        self.resolved_folders: dict[str, ResolvedEntry] = {}  # populated by _load_inheritance
         # what each namespace declares its entries may carry - parsed once
         # here, reused by the doc generator (see fs_org_kit.fields)
-        self.path_fields = FieldSpec("paths")      # populated by _load_field_specs
+        self.path_fields = FieldSpec("paths")  # populated by _load_field_specs
         self.folder_fields = FieldSpec("folders")  # populated by _load_field_specs
         self.known_path_keys: set[str] = set()
         self.schema_major: int | None = None
@@ -478,8 +497,7 @@ class Validator:
             counts = {"ok": 0, "ok_with_warnings": 0, "broken": 0, "total": len(comps)}
             for prefix in comps:
                 related = [
-                    i for i in pool
-                    if i.location == prefix or i.location.startswith((prefix + ".", prefix + "["))
+                    i for i in pool if i.location == prefix or i.location.startswith((prefix + ".", prefix + "["))
                 ]
                 if any(i.level == "error" for i in related):
                     counts["broken"] += 1
@@ -506,7 +524,7 @@ class Validator:
             if not isinstance(root, str):
                 self.error("root", "must be a string")
             elif not root.endswith("/"):
-                self.warning("root", "expected a trailing slash, e.g. \"~/usr/\"", "root-trailing-slash")
+                self.warning("root", 'expected a trailing slash, e.g. "~/usr/"', "root-trailing-slash")
 
         shape_ok = True
         for key in ("meta", "paths", "folders", "enums"):
@@ -547,11 +565,13 @@ class Validator:
         if schema_value is None:
             self.error("meta.schema_version", "missing")
         elif not isinstance(schema_value, str):
-            self.error("meta.schema_version", "must be a string, e.g. \"1.0\"")
+            self.error("meta.schema_version", 'must be a string, e.g. "1.0"')
         else:
             schema_v = _parse_version(schema_value)
             if schema_v is None:
-                self.warning("meta.schema_version", f"'{schema_value}' doesn't look like a major.minor version", "version-format")
+                self.warning(
+                    "meta.schema_version", f"'{schema_value}' doesn't look like a major.minor version", "version-format"
+                )
 
         standard_value = meta.get("standard_version")
         if standard_value is None:
@@ -623,9 +643,11 @@ class Validator:
         self._bridge_inherit_issues(path_issues, "paths")
 
         reserved = self.data.get("folders", {}).get("reserved", {})
-        folder_entries = {k: v for k, v in reserved.items() if k not in META_KEYS_UNDER_RESERVED and isinstance(v, dict)}
+        folder_entries = {
+            k: v for k, v in reserved.items() if k not in META_KEYS_UNDER_RESERVED and isinstance(v, dict)
+        }
         self.resolved_folders, folder_issues = resolve_entries(folder_entries, "folders.reserved")
-        self._bridge_inherit_issues(folder_issues, 'folders.reserved')
+        self._bridge_inherit_issues(folder_issues, "folders.reserved")
 
     def _bridge_inherit_issues(self, issues: list[InheritIssue], loc_prefix: str) -> None:
         for issue in issues:
@@ -638,8 +660,11 @@ class Validator:
     # -- rule instances (attached under paths / folders / cross) --------------
 
     def _check_attachments(
-        self, grouped: Iterable[tuple[str, list[tuple[str, Any]]]], location: str,
-        context: str, component_category: str | None = None,
+        self,
+        grouped: Iterable[tuple[str, list[tuple[str, Any]]]],
+        location: str,
+        context: str,
+        component_category: str | None = None,
     ) -> None:
         """What "valid" means for a rule attachment, in one place. `grouped`
         yields `(rule_id, [(loc_suffix, instance), ...])` - the two callers
@@ -654,7 +679,9 @@ class Validator:
             entry: RuleEntry = self.rule_catalog[rule_id]
 
             if context == "single" and entry.scope not in ("single", "both"):
-                self.error(loc, f"rule `{rule_id}` has scope `{entry.scope}` - can't be attached to a single path/folder")
+                self.error(
+                    loc, f"rule `{rule_id}` has scope `{entry.scope}` - can't be attached to a single path/folder"
+                )
             if context == "cross" and entry.scope not in ("cross", "both"):
                 self.error(loc, f"rule `{rule_id}` has scope `{entry.scope}` - can't be attached under paths.cross")
 
@@ -668,14 +695,18 @@ class Validator:
                 self._check_instance(inst, inst_loc, rule_id, param_names, required_params)
 
     def _check_rule_instances(
-        self, rules_table: Any, location: str, context: str = "single",
+        self,
+        rules_table: Any,
+        location: str,
+        context: str = "single",
         component_category: str | None = None,
     ) -> None:
         """Attachments straight from the TOML - no inheritance applied."""
         self._check_attachments(
-            ((rule_id, [("", inst) for inst in instances])
-             for rule_id, instances in iter_rule_instances(rules_table)),
-            location, context, component_category,
+            ((rule_id, [("", inst) for inst in instances]) for rule_id, instances in iter_rule_instances(rules_table)),
+            location,
+            context,
+            component_category,
         )
 
     def _check_instance(
@@ -840,8 +871,8 @@ class Validator:
             if not declared and not has_inherit:
                 self.error(
                     loc,
-                    f"path isn't declared - a rule is attached under paths.\"{key}\".rules, "
-                    f"but nothing says what paths.\"{key}\" is",
+                    f'path isn\'t declared - a rule is attached under paths."{key}".rules, '
+                    f'but nothing says what paths."{key}" is',
                 )
             else:
                 self._check_entry_fields(entry, resolved, loc, self.path_fields)
@@ -868,7 +899,9 @@ class Validator:
 
     def _check_folders(self) -> None:
         folders = self.data.get("folders", {})
-        self._check_rule_instances(folders.get("rules"), "folders", context="single", component_category="folders.rules")
+        self._check_rule_instances(
+            folders.get("rules"), "folders", context="single", component_category="folders.rules"
+        )
 
         reserved = folders.get("reserved", {})
         reserved_prefix = reserved.get("prefix", DEFAULT_RESERVED_PREFIX)
@@ -891,7 +924,9 @@ class Validator:
             loc = f'folders.reserved."{name}"'
             self._register("folders", loc)
             if not name.startswith(reserved_prefix):
-                self.warning(loc, f"reserved folder names are expected to start with '{reserved_prefix}'", "reserved-name-prefix")
+                self.warning(
+                    loc, f"reserved folder names are expected to start with '{reserved_prefix}'", "reserved-name-prefix"
+                )
             if not isinstance(entry, dict):
                 self.error(loc, "expected a table")
                 continue
@@ -928,7 +963,7 @@ class Validator:
                 self.error(
                     loc,
                     "expected a table - a bare string here is the pre-2.1 flat glossary form; "
-                    f'declare the vocabulary under [tags.{namespace}.values] instead',
+                    f"declare the vocabulary under [tags.{namespace}.values] instead",
                 )
                 continue
             if not isinstance(declaration, dict):
@@ -956,7 +991,7 @@ class Validator:
                 )
                 continue
             if not isinstance(values, dict):
-                self.error(f"{loc}.values", "expected a table of value = \"meaning\"")
+                self.error(f"{loc}.values", 'expected a table of value = "meaning"')
                 continue
 
             for value, meaning in values.items():
@@ -996,9 +1031,12 @@ class Validator:
         """Attachments after inheritance has been flattened - an inherited
         one names the entry it came from in its location."""
         self._check_attachments(
-            ((rule_id, [(a.origin_note, a.instance) for a in attachments])
-             for rule_id, attachments in resolved_rules.items()),
-            location, context,
+            (
+                (rule_id, [(a.origin_note, a.instance) for a in attachments])
+                for rule_id, attachments in resolved_rules.items()
+            ),
+            location,
+            context,
         )
 
     def _check_param_refs(self, inst_params: dict[str, Any], loc: str) -> None:
@@ -1104,8 +1142,7 @@ class Validator:
             if isinstance(value, list):
                 self.error(
                     field_loc,
-                    f"must be a single value from {enum_loc} - add it to {spec.namespace}.group.multi "
-                    f"to allow several",
+                    f"must be a single value from {enum_loc} - add it to {spec.namespace}.group.multi to allow several",
                 )
                 return
             values = [value]
@@ -1129,10 +1166,10 @@ def _parse_version(value: str) -> tuple[int, ...] | None:
 # ---------------------------------------------------------------------
 
 CATEGORY_LABELS = {
-    "paths":         "paths",
-    "paths.rules":   "path rules (blanket)",
-    "paths.cross":   "cross-path sets",
-    "folders":       "reserved folders",
+    "paths": "paths",
+    "paths.rules": "path rules (blanket)",
+    "paths.cross": "cross-path sets",
+    "folders": "reserved folders",
     "folders.rules": "folder rules (blanket)",
 }
 # CATEGORY_ORDER drives the summary table (one row per component type
@@ -1170,13 +1207,15 @@ def _print_summary_table(validator: Validator, issues: list[Issue], only: set[st
         if only is not None and category not in only:
             continue
         counts = summary[category]
-        rows.append([
-            CATEGORY_LABELS.get(category, category),
-            str(counts["ok"]),
-            str(counts["ok_with_warnings"]),
-            str(counts["broken"]),
-            str(counts["total"]),
-        ])
+        rows.append(
+            [
+                CATEGORY_LABELS.get(category, category),
+                str(counts["ok"]),
+                str(counts["ok_with_warnings"]),
+                str(counts["broken"]),
+                str(counts["total"]),
+            ]
+        )
     if not rows:
         return
 
@@ -1193,7 +1232,13 @@ def _print_summary_table(validator: Validator, issues: list[Issue], only: set[st
         if color and row[3] != "0":
             broken_col = f"{_COLOR['error']}{row[3].rjust(widths[3])}{_COLOR['reset']}"
             line = "  ".join(
-                [row[0].ljust(widths[0]), row[1].rjust(widths[1]), row[2].rjust(widths[2]), broken_col, row[4].rjust(widths[4])]
+                [
+                    row[0].ljust(widths[0]),
+                    row[1].rjust(widths[1]),
+                    row[2].rjust(widths[2]),
+                    broken_col,
+                    row[4].rjust(widths[4]),
+                ]
             )
             print(line)
         else:
@@ -1212,23 +1257,29 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-warnings", action="store_true", help="don't print individual warning lines")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
-        "--validate-only", action="store_true",
+        "--validate-only",
+        action="store_true",
         help="only run structural/schema checks (required fields, enums, rule references, "
-             "scope, params, versions) - skips style/convention checks",
+        "scope, params, versions) - skips style/convention checks",
     )
     mode.add_argument(
-        "--lint-only", action="store_true",
+        "--lint-only",
+        action="store_true",
         help="only run style/convention checks (path key slashes, reserved-name prefix, "
-             "empty placeholder entries, ...) - skips structural/schema checks",
+        "empty placeholder entries, ...) - skips structural/schema checks",
     )
     parser.add_argument(
-        "--only", action="append", metavar="CATEGORY",
+        "--only",
+        action="append",
+        metavar="CATEGORY",
         help=f"only check/report these categories (repeatable, or comma-separated): {', '.join(KNOWN_CATEGORIES)}",
     )
     parser.add_argument(
-        "--ignore-warning", action="append", metavar="CODE",
+        "--ignore-warning",
+        action="append",
+        metavar="CODE",
         help="fully ignore warnings with this code (repeatable, or comma-separated); "
-             "see the docstring or --list-warnings for the full code list",
+        "see the docstring or --list-warnings for the full code list",
     )
     parser.add_argument("--list-warnings", action="store_true", help="print all warning codes and exit")
     add_discovery_args(parser)
@@ -1244,7 +1295,10 @@ def main(argv: list[str] | None = None) -> int:
     if only is not None:
         unknown = only - set(KNOWN_CATEGORIES)
         if unknown:
-            print(f"error: unknown categor{'y' if len(unknown) == 1 else 'ies'}: {', '.join(sorted(unknown))}", file=sys.stderr)
+            print(
+                f"error: unknown categor{'y' if len(unknown) == 1 else 'ies'}: {', '.join(sorted(unknown))}",
+                file=sys.stderr,
+            )
             print(f"       known categories: {', '.join(KNOWN_CATEGORIES)}", file=sys.stderr)
             return 2
 
@@ -1257,7 +1311,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     validator = build_validator(
-        args.path, raw_text, data, include_external=args.include_external, bundled_rules_dir=args.rules_dir,
+        args.path,
+        raw_text,
+        data,
+        include_external=args.include_external,
+        bundled_rules_dir=args.rules_dir,
     )
     issues = validator.run()
 

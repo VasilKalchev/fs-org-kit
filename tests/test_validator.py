@@ -13,7 +13,7 @@ from fs_org_kit.param_refs import expand_params
 
 from conftest import minimal_meta, validate
 
-BOILERPLATE_TAIL = '''
+BOILERPLATE_TAIL = """
 [paths.attributes.group]
 names = ["lifecycle", "origin"]
 multi = ["origin"]
@@ -31,7 +31,7 @@ self = "x"
 [folders.attributes]
 names = []
 [folders.reserved]
-'''
+"""
 
 BOILERPLATE_HEAD = 'root = "~/usr/"\n\n' + minimal_meta()
 
@@ -41,7 +41,9 @@ class TestValidatorBaseline:
 
     def test_valid_standard(self, tmp_path):
         """A valid standard with one rule attachment should produce no errors."""
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose", "notes", "use_for", "not_for", "see_also"]
 required = ["purpose"]
@@ -62,7 +64,9 @@ reason = "keep images to known formats"
 
 [paths."media/img/".rules.file-extensions-v1.params]
 allowed = ["jpg", "png", "gif"]
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error"]
@@ -79,11 +83,13 @@ class TestValidatorMeta:
 
     def test_standard_version_major_may_differ_from_schema(self, tmp_path):
         standard_toml = (
-            'root = "~/usr/"\n\n' + minimal_meta(standard_version="47.3")
-            + '''
+            'root = "~/usr/"\n\n'
+            + minimal_meta(standard_version="47.3")
+            + """
 [paths.attributes]
 names = []
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
         )
 
         issues, _ = validate(standard_toml, tmp_path)
@@ -92,18 +98,21 @@ names = []
 
     def test_standard_version_free_form_no_format_lint(self, tmp_path):
         standard_toml = (
-            'root = "~/usr/"\n\n' + minimal_meta(standard_version="March 2026 edition")
-            + '''
+            'root = "~/usr/"\n\n'
+            + minimal_meta(standard_version="March 2026 edition")
+            + """
 [paths.attributes]
 names = []
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
         )
 
         issues, _ = validate(standard_toml, tmp_path)
         assert not any(i.code == "version-format" and "standard_version" in i.location for i in issues)
 
     def test_schema_version_still_gets_format_lint(self, tmp_path):
-        standard_toml = '''root = "~/usr/"
+        standard_toml = (
+            """root = "~/usr/"
 
 [meta]
 schema_version = "not-a-version"
@@ -113,7 +122,9 @@ standard_date = "2026-01-01"
 
 [paths.attributes]
 names = []
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         matching = [i for i in issues if i.code == "version-format"]
@@ -125,7 +136,9 @@ class TestValidatorRuleAttachmentErrors:
     """Rule attachment validation: unknown rule, scope mismatch, missing reason, unknown param."""
 
     def test_unknown_rule(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -139,7 +152,9 @@ origin = ["self"]
 
 [[paths."test/".rules.nonexistent-rule-v1]]
 reason = "testing unknown rule"
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error" and "nonexistent" in i.message]
@@ -147,7 +162,9 @@ reason = "testing unknown rule"
         assert "not found" in errors[0].message
 
     def test_scope_mismatch(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -171,7 +188,9 @@ purpose = "B"
 [paths."b/".group]
 lifecycle = "ongoing"
 origin = ["self"]
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error" and "scope" in i.message]
@@ -180,7 +199,9 @@ origin = ["self"]
         assert "paths.cross" in errors[0].message
 
     def test_missing_reason(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -194,14 +215,18 @@ origin = ["self"]
 
 [[paths."test/".rules.file-extensions-v1]]
 reason = ""
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error" and "reason" in i.message]
         assert len(errors) == 1
 
     def test_unknown_param(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -219,7 +244,9 @@ reason = "test unknown param"
 [paths."test/".rules.file-extensions-v1.params]
 allowed = ["jpg"]
 typo_param = "this doesn't exist"
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         warnings = [i for i in issues if i.level == "warning" and i.code == "unknown-param"]
@@ -232,7 +259,9 @@ class TestValidatorPatternKeys:
     overlap check is a pure string comparison, no filesystem access."""
 
     def test_pattern_key_alone_is_fine(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -243,14 +272,18 @@ purpose = "One client's workspace"
 [paths."clients/*/".group]
 lifecycle = "ongoing"
 origin = ["self"]
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error"]
         assert errors == [], f"Expected no errors, got: {errors}"
 
     def test_pattern_overlapping_literal_is_error(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -268,15 +301,19 @@ purpose = "Acme specifically"
 [paths."clients/acme/".group]
 lifecycle = "ongoing"
 origin = ["self"]
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error" and "overlap" in i.message.lower()]
         assert len(errors) == 1
-        assert 'clients/*/' in errors[0].location or 'clients/*/' in errors[0].message
+        assert "clients/*/" in errors[0].location or "clients/*/" in errors[0].message
 
     def test_two_non_overlapping_patterns_are_fine(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -294,14 +331,18 @@ purpose = "Vendor workspace"
 [paths."vendors/*/".group]
 lifecycle = "ongoing"
 origin = ["self"]
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error" and "overlap" in i.message.lower()]
         assert errors == []
 
     def test_literal_overriding_pattern_via_inherit_is_sanctioned(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -323,7 +364,9 @@ origin = ["self"]
 [paths."clients/acme/".inherit]
 attributes = "clients/*/"
 group = "clients/*/"
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error" and "overlap" in i.message.lower()]
@@ -332,7 +375,9 @@ group = "clients/*/"
     def test_literal_overlapping_pattern_without_inherit_is_still_error(self, tmp_path):
         """Merely overlapping isn't enough to be sanctioned - the literal
         must explicitly reference the pattern via inherit."""
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -350,7 +395,9 @@ purpose = "Acme specifically, no inherit link"
 [paths."clients/acme/".group]
 lifecycle = "ongoing"
 origin = ["self"]
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error" and "overlap" in i.message.lower()]
@@ -359,7 +406,9 @@ origin = ["self"]
     def test_two_overlapping_patterns_never_sanctioned(self, tmp_path):
         """Two patterns have no override mechanism, inherit or otherwise -
         always an error."""
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -381,14 +430,18 @@ origin = ["self"]
 [paths."clients/a*/".inherit]
 attributes = "clients/*/"
 group = "clients/*/"
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error" and "overlap" in i.message.lower()]
         assert len(errors) == 1
 
     def test_two_distinct_literals_never_flagged(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -406,7 +459,9 @@ purpose = "B"
 [paths."b/".group]
 lifecycle = "ongoing"
 origin = ["self"]
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error" and "overlap" in i.message.lower()]
@@ -418,7 +473,9 @@ class TestValidatorInheritance:
 
     def test_inherited_attributes_satisfy_required_fields(self, tmp_path):
         """A field only present via inheritance must NOT be flagged missing."""
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -437,7 +494,9 @@ lifecycle = "archival"
 [paths."archive/x/".inherit]
 attributes = "active/x/"
 group = "active/x/"
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, validator = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error"]
@@ -445,7 +504,9 @@ group = "active/x/"
         assert validator.resolved_paths["archive/x/"].attributes["purpose"] == "Active"
 
     def test_undefined_inherit_reference_is_error(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -457,14 +518,18 @@ origin = ["self"]
 [paths."x/".inherit]
 attributes = "nonexistent/"
 group = "nonexistent/"
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error" and "unknown paths key" in i.message]
         assert errors
 
     def test_inherit_cycle_is_error(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -476,7 +541,9 @@ group = "b/"
 [paths."b/".inherit]
 attributes = "a/"
 group = "a/"
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         cycle_errors = [i for i in issues if "cycle" in i.message]
@@ -485,7 +552,9 @@ group = "a/"
     def test_exclude_rules_actually_removes_rule_from_validation(self, tmp_path):
         """If a rule id is excluded, it shouldn't be validated (or required)
         on the inheriting entry at all."""
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -513,7 +582,9 @@ origin = ["self"]
 [paths."child/".inherit]
 rules = "parent/"
 exclude_rules = ["file-extensions-v1"]
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, validator = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error"]
@@ -523,7 +594,9 @@ exclude_rules = ["file-extensions-v1"]
     def test_purely_inherited_entry_not_flagged_as_orphaned(self, tmp_path):
         """A [paths."x/".inherit] entry with no other own fields is legitimate,
         not the 'rule attached to an undeclared path' mistake."""
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -538,7 +611,9 @@ origin = ["self"]
 [paths."pure/".inherit]
 attributes = "source/"
 group = "source/"
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues, _ = validate(standard_toml, tmp_path)
         orphan_errors = [i for i in issues if "isn't declared" in i.message]
@@ -550,15 +625,20 @@ class TestValidatorEntryFields:
     fs_org_kit.fields. Nothing here is checked by name; every fixture
     declares the names it uses."""
 
-    def _std(self, entry: str, declarations: str = '''
+    def _std(
+        self,
+        entry: str,
+        declarations: str = """
 [paths.attributes]
 names = ["purpose", "notes"]
 required = ["purpose"]
-''') -> str:
+""",
+    ) -> str:
         return BOILERPLATE_HEAD + declarations + entry + BOILERPLATE_TAIL
 
     def test_a_documentation_field_may_be_a_string_or_a_list(self, tmp_path):
-        issues, _ = validate(self._std('''
+        issues, _ = validate(
+            self._std("""
 [paths."x/"]
 purpose = "X"
 notes = ["one", "two"]
@@ -566,11 +646,14 @@ notes = ["one", "two"]
 [paths."x/".group]
 lifecycle = "ongoing"
 origin = ["self"]
-'''), tmp_path)
+"""),
+            tmp_path,
+        )
         assert [i for i in issues if i.level == "error"] == []
 
     def test_a_documentation_field_of_another_type_is_an_error(self, tmp_path):
-        issues, _ = validate(self._std('''
+        issues, _ = validate(
+            self._std("""
 [paths."x/"]
 purpose = "X"
 notes = 42
@@ -578,23 +661,29 @@ notes = 42
 [paths."x/".group]
 lifecycle = "ongoing"
 origin = ["self"]
-'''), tmp_path)
+"""),
+            tmp_path,
+        )
         errors = [i for i in issues if i.level == "error" and i.location == 'paths."x/".notes']
         assert len(errors) == 1
 
     def test_a_required_field_left_empty_is_an_error(self, tmp_path):
-        issues, _ = validate(self._std('''
+        issues, _ = validate(
+            self._std("""
 [paths."x/"]
 purpose = ""
 
 [paths."x/".group]
 lifecycle = "ongoing"
 origin = ["self"]
-'''), tmp_path)
+"""),
+            tmp_path,
+        )
         assert 'paths."x/".purpose' in [i.location for i in issues if i.level == "error"]
 
     def test_a_field_the_namespace_never_declared_is_flagged(self, tmp_path):
-        issues, _ = validate(self._std('''
+        issues, _ = validate(
+            self._std("""
 [paths."x/"]
 purpose = "X"
 invented = "who is this for?"
@@ -602,39 +691,48 @@ invented = "who is this for?"
 [paths."x/".group]
 lifecycle = "ongoing"
 origin = ["self"]
-'''), tmp_path)
+"""),
+            tmp_path,
+        )
         warnings = [i for i in issues if i.level == "warning" and i.location == 'paths."x/".invented']
         assert len(warnings) == 1
         assert warnings[0].code == "unknown-path-field"
 
     def test_a_grouping_value_outside_its_vocabulary_is_an_error(self, tmp_path):
-        issues, _ = validate(self._std('''
+        issues, _ = validate(
+            self._std("""
 [paths."x/"]
 purpose = "X"
 
 [paths."x/".group]
 lifecycle = "made-up"
 origin = ["self"]
-'''), tmp_path)
+"""),
+            tmp_path,
+        )
         errors = [i for i in issues if i.level == "error" and i.location == 'paths."x/".group.lifecycle']
         assert len(errors) == 1
         assert "enums.group.lifecycle" in errors[0].message
 
     def test_a_single_valued_grouping_field_given_a_list_is_an_error(self, tmp_path):
-        issues, _ = validate(self._std('''
+        issues, _ = validate(
+            self._std("""
 [paths."x/"]
 purpose = "X"
 
 [paths."x/".group]
 lifecycle = ["ongoing", "archival"]
 origin = ["self"]
-'''), tmp_path)
+"""),
+            tmp_path,
+        )
         errors = [i for i in issues if i.level == "error" and i.location == 'paths."x/".group.lifecycle']
         assert len(errors) == 1
         assert "group.multi" in errors[0].message
 
     def test_a_multi_valued_grouping_field_given_a_scalar_is_an_error(self, tmp_path):
-        issues, _ = validate(self._std('''
+        issues, _ = validate(
+            self._std("""
 [paths."x/"]
 purpose = "X"
 
@@ -642,12 +740,16 @@ purpose = "X"
 lifecycle = "ongoing"
 origin = "self"
 [folders]
-'''), tmp_path)
+"""),
+            tmp_path,
+        )
         errors = [i for i in issues if i.level == "error" and i.location == 'paths."x/".group.origin']
         assert len(errors) == 1
 
     def test_a_grouping_field_with_no_vocabulary_warns_once_and_accepts_anything(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -666,7 +768,8 @@ ongoing = "x"
 [tags]
 [abbreviations]
 [folders]
-'''
+"""
+        )
         issues, _ = validate(standard_toml, tmp_path)
         assert [i for i in issues if i.level == "error"] == []
         warnings = [i for i in issues if i.code == "missing-grouping-enum"]
@@ -681,7 +784,9 @@ class TestValidatorFolders:
         """A name that's fine on a path is unknown on a reserved folder
         unless the folders namespace declared it too - the field lists are
         per namespace, even though the vocabularies aren't."""
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose", "notes"]
 
@@ -698,7 +803,8 @@ ongoing = "x"
 self = "x"
 [tags]
 [abbreviations]
-'''
+"""
+        )
         issues, _ = validate(standard_toml, tmp_path)
         warnings = [i for i in issues if i.location == 'folders.reserved."_archive".notes']
         assert len(warnings) == 1
@@ -706,7 +812,9 @@ self = "x"
     def test_reserved_entries_with_no_declaration_at_all_are_flagged(self, tmp_path):
         """Undeclared means both unchecked and unrendered - the generated
         docs would show these entries as names alone."""
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = []
 
@@ -718,13 +826,16 @@ ongoing = "x"
 [tags]
 [abbreviations]
 [folders]
-'''
+"""
+        )
         issues, _ = validate(standard_toml, tmp_path)
         warnings = [i for i in issues if i.location == "folders.attributes.names"]
         assert len(warnings) == 1
 
     def test_folders_groups_against_the_shared_vocabulary(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = []
 
@@ -752,14 +863,17 @@ shared = "x"
 private = "x"
 [tags]
 [abbreviations]
-'''
+"""
+        )
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error"]
         assert [e.location for e in errors] == ['folders.reserved."_secret".group.visibility']
         assert "enums.group.visibility" in errors[0].message
 
     def test_unknown_field_on_reserved_folder(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = []
 
@@ -777,7 +891,8 @@ archival = "x"
 self = "x"
 [tags]
 [abbreviations]
-'''
+"""
+        )
         issues, _ = validate(standard_toml, tmp_path)
         warnings = [i for i in issues if i.level == "warning" and "not_a_real_field" in i.location]
         assert len(warnings) == 1
@@ -788,7 +903,9 @@ class TestValidatorParamRefs:
     into rule-instance validation."""
 
     def test_ref_to_folders_reserved_resolves_with_no_error(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = []
 
@@ -814,13 +931,16 @@ archival = "x"
 self = "x"
 [tags]
 [abbreviations]
-'''
+"""
+        )
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error"]
         assert errors == [], f"Expected no errors, got: {errors}"
 
     def test_ref_to_abbreviations_resolves_with_no_error(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = []
 
@@ -850,13 +970,16 @@ arch = "Archive"
 purpose = "x"
 names = []
 [folders.reserved]
-'''
+"""
+        )
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error"]
         assert errors == [], f"Expected no errors, got: {errors}"
 
     def test_broken_ref_is_error(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = []
 
@@ -872,7 +995,9 @@ reason = "catch typos"
 
 [paths."notes/".rules.spelling-abbreviations-v1.params]
 abbreviations = { ref = "no.such.table" }
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error" and "no.such.table" in i.message]
         assert len(errors) == 1
@@ -880,7 +1005,9 @@ abbreviations = { ref = "no.such.table" }
     def test_ref_satisfies_required_param_with_no_default(self, tmp_path):
         """`cataloged` has no default in uncataloged-reserved-v1's manifest -
         a {ref: ...} value must count as "supplied", same as a literal."""
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = []
 
@@ -896,7 +1023,9 @@ reason = "test"
 
 [paths."x/".rules.uncataloged-reserved-v1.params]
 cataloged = { ref = "folders.reserved" }
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
         issues, _ = validate(standard_toml, tmp_path)
         errors = [i for i in issues if i.level == "error" and "missing required param" in i.message]
         assert errors == []
@@ -908,7 +1037,9 @@ class TestValidatorTags:
     what it's getting, and nothing more is the validator's business."""
 
     def _std(self, tags_toml: str, tmp_path: Path):
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = []
 
@@ -921,11 +1052,14 @@ names = []
 names = []
 [folders.reserved]
 [abbreviations]
-''' + tags_toml
+"""
+            + tags_toml
+        )
         return validate(standard_toml, tmp_path)
 
     def test_a_well_formed_namespace_is_clean(self, tmp_path):
-        issues, _ = self._std('''
+        issues, _ = self._std(
+            """
 [tags.state]
 description = "Where a unit of work stands."
 multi = false
@@ -933,7 +1067,9 @@ multi = false
 [tags.state.values]
 abandoned = "stopped deliberately"
 complete = "finished"
-''', tmp_path)
+""",
+            tmp_path,
+        )
         assert [i for i in issues if i.location.startswith("tags")] == []
 
     def test_tags_is_optional(self, tmp_path):
@@ -953,44 +1089,55 @@ complete = "finished"
         assert [i.location for i in errors] == ["tags.state"]
 
     def test_an_unknown_namespace_key_warns(self, tmp_path):
-        issues, _ = self._std('''
+        issues, _ = self._std(
+            """
 [tags.state]
 mechanism = "xattr"
 
 [tags.state.values]
 complete = "finished"
-''', tmp_path)
+""",
+            tmp_path,
+        )
         warnings = [i for i in issues if i.code == "unknown-tag-field"]
         assert [i.location for i in warnings] == ["tags.state.mechanism"]
 
     def test_a_namespace_with_no_values_warns(self, tmp_path):
-        issues, _ = self._std('[tags.state]\nmulti = false\n', tmp_path)
+        issues, _ = self._std("[tags.state]\nmulti = false\n", tmp_path)
         warnings = [i for i in issues if i.code == "empty-tag-vocabulary"]
         assert [i.location for i in warnings] == ["tags.state.values"]
 
     def test_a_non_boolean_multi_is_an_error(self, tmp_path):
-        issues, _ = self._std('''
+        issues, _ = self._std(
+            """
 [tags.state]
 multi = "no"
 
 [tags.state.values]
 complete = "finished"
-''', tmp_path)
+""",
+            tmp_path,
+        )
         errors = [i for i in issues if i.level == "error"]
         assert [i.location for i in errors] == ["tags.state.multi"]
 
     def test_a_non_string_value_meaning_is_an_error(self, tmp_path):
-        issues, _ = self._std('''
+        issues, _ = self._std(
+            """
 [tags.state.values]
 complete = 3
-''', tmp_path)
+""",
+            tmp_path,
+        )
         errors = [i for i in issues if i.level == "error"]
         assert [i.location for i in errors] == ["tags.state.values.complete"]
 
     def test_a_namespace_reaches_a_rule_whole(self, tmp_path):
         """The point of the section: one ref, no retyping, and the
         vocabulary arrives with its cardinality and its meanings."""
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = []
 
@@ -1012,13 +1159,13 @@ multi = false
 
 [tags.state.values]
 complete = "finished"
-''' + BOILERPLATE_TAIL.replace("[tags]\n", "")
+"""
+            + BOILERPLATE_TAIL.replace("[tags]\n", "")
+        )
         issues, validator = validate(standard_toml, tmp_path)
         assert [i for i in issues if i.level == "error"] == []
 
-        expanded, errors = expand_params(
-            {"allowed": {"ref": "tags.state"}}, validator.data
-        )
+        expanded, errors = expand_params({"allowed": {"ref": "tags.state"}}, validator.data)
         assert errors == []
         assert expanded["allowed"] == {"multi": False, "values": {"complete": "finished"}}
 
@@ -1034,7 +1181,9 @@ class TestValidatorDiscoveryOptions:
         )
         (ext_dir / "only-external-v1-check.py").write_text('print("stub")')
 
-        standard_toml = BOILERPLATE_HEAD + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
@@ -1048,7 +1197,9 @@ origin = ["self"]
 
 [[paths."x/".rules.only-external-v1]]
 reason = "r"
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
 
         issues_without, _ = validate(standard_toml, tmp_path, include_external=False)
         assert any("not found in any rules tier" in i.message for i in issues_without if i.level == "error")
@@ -1061,11 +1212,11 @@ class TestValidatorMalformedShapes:
     """A table of the wrong shape is reported, never raised - and never
     passed through to the runner as something it can act on."""
 
-    ATTRIBUTES = '''
+    ATTRIBUTES = """
 [paths.attributes]
 names = ["purpose"]
 required = ["purpose"]
-'''
+"""
 
     def errors_at(self, issues, location):
         return [i for i in issues if i.level == "error" and i.location == location]
@@ -1073,44 +1224,61 @@ required = ["purpose"]
     def test_cross_paths_as_a_string_is_an_error(self, tmp_path):
         """A bare string iterates as one-character strings - it must not
         pass as a list of paths and reach the runner as '~', '/', ..."""
-        standard_toml = BOILERPLATE_HEAD + self.ATTRIBUTES + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + self.ATTRIBUTES
+            + """
 [[paths.cross]]
 paths = "~/Desktop/"
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
         issues, _ = validate(standard_toml, tmp_path)
         assert self.errors_at(issues, "paths.cross[0].paths")
 
     def test_cross_with_a_single_path_is_an_error(self, tmp_path):
-        standard_toml = BOILERPLATE_HEAD + self.ATTRIBUTES + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + self.ATTRIBUTES
+            + """
 [[paths.cross]]
 paths = ["a/"]
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
         issues, _ = validate(standard_toml, tmp_path)
         errors = self.errors_at(issues, "paths.cross[0].paths")
         assert errors and "2 or more" in errors[0].message
 
     def test_cross_written_as_a_table_is_reported(self, tmp_path):
         """[paths.cross] instead of [[paths.cross]] parses as a table."""
-        standard_toml = BOILERPLATE_HEAD + self.ATTRIBUTES + '''
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + self.ATTRIBUTES
+            + """
 [paths.cross]
 paths = ["a/", "b/"]
-''' + BOILERPLATE_TAIL
+"""
+            + BOILERPLATE_TAIL
+        )
         issues, _ = validate(standard_toml, tmp_path)
         errors = self.errors_at(issues, "paths.cross")
         assert errors and "[[paths.cross]]" in errors[0].message
 
     def test_a_top_level_section_that_isnt_a_table_is_reported(self, tmp_path):
-        standard_toml = 'root = "~/usr/"\npaths = "x"\n\n' + minimal_meta() + '[folders]\n[enums]\n'
+        standard_toml = 'root = "~/usr/"\npaths = "x"\n\n' + minimal_meta() + "[folders]\n[enums]\n"
         issues, _ = validate(standard_toml, tmp_path)
         assert self.errors_at(issues, "paths")
 
     def test_a_hash_inside_a_quoted_key_is_not_a_comment(self):
         from fs_org_kit.validator import _index_source
+
         headers, _ = _index_source('[paths."C#/"]\npurpose = "x"\n')
         assert headers == {'paths."C#/"': [1]}
 
     def test_a_standard_that_isnt_utf8_is_a_load_error(self, tmp_path):
         from fs_org_kit.validator import StandardLoadError, load_standard
+
         std = tmp_path / "std.toml"
         std.write_bytes(b'root = "\xff\xfe/"\n')
         with pytest.raises(StandardLoadError, match="not UTF-8"):

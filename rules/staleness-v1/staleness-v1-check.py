@@ -29,7 +29,10 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.fix:
-        print("error: staleness-v1-check.py has no fixing capability - invoke staleness-v1-fix.py instead", file=sys.stderr)
+        print(
+            "error: staleness-v1-check.py has no fixing capability - invoke staleness-v1-fix.py instead",
+            file=sys.stderr,
+        )
         return 1
 
     try:
