@@ -1,4 +1,4 @@
-version = "1.2"
+version = "1.3"
 purpose = "Moves, copies, or syncs non-excluded entries from one cataloged path to another, e.g. sweeping a desktop into a dated inbox folder."
 severity = "info"
 scope = "cross"
@@ -78,7 +78,10 @@ protocol_version = "1.0"
 # numbered name instead of being taken for the first. A copy lands under a
 # temporary `.<name>.partial-<pid>` name and is renamed into place only
 # once complete, so an interrupted run never leaves a partial copy under
-# the real name.
+# the real name. A later run for the same name removes one that hasn't
+# changed for an hour. A move to another disk removes the original only
+# once the copy is safely written there. A copy that needs longer than the
+# run's --timeout never finishes: raise it.
 #
 # [sandbox] unrestricted_writes
 #

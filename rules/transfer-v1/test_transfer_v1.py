@@ -57,6 +57,110 @@ def base_params(**overrides) -> dict:
     return params
 
 
+# Runs the fixer as a script, on what looks to it like two disks, and logs
+# what it flushes and deletes. ARGS: log file, hours to add to the clock,
+# whether the disk fails, then the script and its own arguments.
+TWO_DISKS = """
+import errno, os, runpy, sys, time
+log, hours, failing, script = sys.argv[1:5]
+sys.argv = sys.argv[4:]
+sys.path[0] = os.path.dirname(script)
+opened = {}
+real = {name: getattr(os, name) for name in ("open", "fsync", "unlink")}
+now = time.time
+
+def note(what, path):
+    with open(log, "a", encoding="utf-8") as f:
+        f.write(what + " " + os.path.basename(os.fspath(path)) + "\\n")
+
+def rename(*args, **kwargs):
+    raise OSError(errno.EXDEV, "another disk")
+
+def open_(path, *args, **kwargs):
+    fd = real["open"](path, *args, **kwargs)
+    opened[fd] = path
+    return fd
+
+def fsync(fd):
+    if failing == "1":
+        raise OSError(errno.EIO, "disk error")
+    note("flush", opened[fd])
+    real["fsync"](fd)
+
+def unlink(path, *args, **kwargs):
+    note("delete", path)
+    real["unlink"](path, *args, **kwargs)
+
+os.rename, os.open, os.fsync, os.unlink = rename, open_, fsync, unlink
+time.time = lambda: now() + 3600 * float(hours)
+runpy.run_path(script, run_name="__main__")
+"""
+
+
+class TestMoveToAnotherDisk:
+    def _move(self, tmp_path, hours=0, failing=False):
+        log = tmp_path / "log"
+        log.touch()
+        argv = [sys.executable, "-c", TWO_DISKS, str(log), str(hours), str(int(failing)), str(FIX_SCRIPT)]
+        argv += ["--params", json.dumps(base_params())]
+        argv += ["--paths", str(tmp_path / "src"), "--paths", str(tmp_path / "dst")]
+        result = subprocess.run([*argv, "--fix"], capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout), log.read_text(encoding="utf-8").splitlines()
+
+    def _setup(self, tmp_path):
+        source, target = tmp_path / "src", tmp_path / "dst"
+        (source / "project" / "sub").mkdir(parents=True)
+        target.mkdir()
+        for name in ("one", "sub/two"):
+            aged(self._written(source / "project" / name), 200)
+        return source, target
+
+    @staticmethod
+    def _written(path):
+        path.write_text("x")
+        return path
+
+    def test_the_copy_is_flushed_before_the_original_is_deleted(self, tmp_path):
+        source, target = self._setup(tmp_path)
+        payload, log = self._move(tmp_path)
+        assert payload["status"] == "fixed"
+        assert (target / "project" / "sub" / "two").read_text() == "x"
+        assert not (source / "project").exists()
+        first_delete = min(i for i, line in enumerate(log) if line.startswith("delete"))
+        flushed = log[:first_delete]
+        assert {"flush one", "flush two"} <= set(flushed)
+        if sys.platform != "win32":
+            assert flushed[-1] == "flush dst"  # the rename into place
+
+    def test_a_failed_flush_keeps_the_original(self, tmp_path):
+        source, target = self._setup(tmp_path)
+        payload, _ = self._move(tmp_path, failing=True)
+        assert payload["status"] in ("violation", "unfixable")
+        assert (source / "project" / "sub" / "two").exists()
+        assert list(target.iterdir()) == []
+
+    def test_an_abandoned_partial_copy_is_cleared(self, tmp_path):
+        """Left by a run that was killed. Only this item's own, and only
+        when nobody can still be writing it."""
+        _, target = self._setup(tmp_path)
+        (target / ".project.partial-1").mkdir()
+        aged(self._written(target / ".project.partial-1" / "one"), 200)
+        for name in (".other.partial-1", ".project.partial-x"):
+            self._written(target / name)
+        self._move(tmp_path, hours=2)
+        assert {p.name for p in target.iterdir()} == {"project", ".other.partial-1", ".project.partial-x"}
+
+    def test_a_recent_partial_copy_is_left_alone(self, tmp_path):
+        """Another run may be writing it, whatever its mtime says."""
+        _, target = self._setup(tmp_path)
+        (target / ".project.partial-1").mkdir()
+        aged(self._written(target / ".project.partial-1" / "one"), 200)
+        aged(target / ".project.partial-1", 200)
+        self._move(tmp_path)
+        assert (target / ".project.partial-1" / "one").exists()
+
+
 class TestSelection:
     def test_loose_files_are_reported(self, tmp_path):
         source, target = tmp_path / "desk", tmp_path / "inbox"

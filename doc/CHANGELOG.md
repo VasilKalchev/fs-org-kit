@@ -11,6 +11,12 @@ Four commands: `fs-org-validate`, `fs-org-run`, `fs-org-doc`,
 
 ## 0.5
 
+### A move to another disk waits for the disk
+
+`staleness-v1` 1.5 and `transfer-v1` 1.3 removed the original as soon as it was copied, when the copy could still be only in memory. A power cut or an unplugged drive could then lose both. The copy is now flushed to the disk first, and if that fails the original stays.
+
+A partial copy left by a run that was killed is removed the next time the same item is copied there, once nothing in it has changed for an hour.
+
 ### `fs-org-doc --sections` and `--folder-links`
 
 `--sections paths,rules` renders only those sections, in that order; links into one left out become plain text. `--folder-links` gives each path entry a link that opens the folder. Without them the output is unchanged.

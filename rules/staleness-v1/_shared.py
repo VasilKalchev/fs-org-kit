@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -210,11 +211,87 @@ def find_violations(settings: Settings) -> list:
     return violations
 
 
+def _remove(path: Path) -> None:
+    if path.is_dir() and not path.is_symlink():
+        shutil.rmtree(path)
+    elif os.path.lexists(path):
+        path.unlink()
+
+
+# How long nothing may have changed in a partial copy before it counts as
+# abandoned. Another run may still be writing a younger one.
+ABANDONED_SECONDS = 3600
+
+
+def _fsync(path: Path, drive_cache: bool = False) -> None:
+    """Wait until `path` is on the disk, not just in memory. An error means
+    the disk didn't take it, unless its filesystem has no such request.
+
+    macOS leaves data in the drive's own cache unless asked for that too,
+    which is slow and covers everything written before it, so it is asked
+    for once, last."""
+    windows = os.name == "nt"
+    if windows and path.is_dir():
+        return  # no such thing there
+    try:
+        fd = os.open(path, os.O_RDWR if windows else os.O_RDONLY)
+    except PermissionError:
+        if windows:
+            return  # read-only, and Windows won't delete such an original either
+        raise
+    try:
+        os.fsync(fd)
+        if drive_cache and sys.platform == "darwin":
+            import fcntl
+
+            try:
+                fcntl.fcntl(fd, fcntl.F_FULLFSYNC)
+            except OSError:
+                pass  # not every filesystem has it
+    except OSError as e:
+        if e.errno not in (errno.EINVAL, errno.ENOTSUP):
+            raise
+    finally:
+        os.close(fd)
+
+
+def _flush(path: Path) -> None:
+    """_fsync for a file, or a folder and everything in it. After the whole
+    copy rather than file by file: the disk is then mostly done already."""
+    if path.is_dir() and not path.is_symlink():
+        for folder, _, files in os.walk(path):
+            for name in files:
+                _flush(Path(folder, name))
+            _fsync(Path(folder))
+    elif path.is_file() and not path.is_symlink():
+        _fsync(path)
+
+
+def _clear_abandoned(destination: Path) -> None:
+    """Remove partial copies an earlier run left for this destination when
+    it was killed or the power went. Best effort: they are only clutter."""
+    leftover = re.compile(re.escape(f".{destination.name}.partial-") + r"\d+")
+    try:
+        for path in list(destination.parent.iterdir()):
+            if not leftover.fullmatch(path.name):
+                continue
+            # ctime, because a copy gets its original's mtime
+            newest = path.lstat().st_ctime
+            for folder, folders, files in os.walk(path):
+                newest = max([newest, *(os.lstat(os.path.join(folder, n)).st_ctime for n in folders + files)])
+            if time.time() - newest > ABANDONED_SECONDS:
+                _remove(path)
+    except OSError:
+        pass
+
+
 def move_item(item: Path, destination: Path) -> None:
     """Move so that `destination` is either complete or absent: a rename
     when both sides share a filesystem, otherwise a copy under a
-    temporary sibling name, renamed into place once whole, then removal
-    of the source. shutil.move copies in place, so an interrupted
+    temporary sibling name, renamed into place once whole and on the disk,
+    then removal of the source. Without waiting for the disk, a power cut
+    or an unplugged drive could take the copy after the source is gone.
+    shutil.move copies in place, so an interrupted
     cross-device move left a partial tree under the real name - and every
     later run then refused to overwrite it.
 
@@ -230,26 +307,23 @@ def move_item(item: Path, destination: Path) -> None:
         # Any other failure would hit the removal too, after the copy
         if e.errno != errno.EXDEV or os.path.lexists(destination):
             raise
+    _clear_abandoned(destination)
     partial = destination.with_name(f".{destination.name}.partial-{os.getpid()}")
     try:
         if item.is_dir() and not item.is_symlink():
             shutil.copytree(item, partial, symlinks=True)
         else:
             shutil.copy2(item, partial, follow_symlinks=False)
+        _flush(partial)
         os.replace(partial, destination)
     except BaseException:
         try:
-            if partial.is_dir() and not partial.is_symlink():
-                shutil.rmtree(partial)
-            elif os.path.lexists(partial):
-                partial.unlink()
+            _remove(partial)
         except OSError:
             pass
         raise
-    if item.is_dir() and not item.is_symlink():
-        shutil.rmtree(item)
-    else:
-        item.unlink()
+    _fsync(destination.parent, drive_cache=True)  # the rename
+    _remove(item)
 
 
 def format_age(seconds: float) -> str:
