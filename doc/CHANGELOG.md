@@ -11,6 +11,10 @@ Four commands: `fs-org-validate`, `fs-org-run`, `fs-org-doc`,
 
 ## 0.5
 
+### A `--fix` run lists every change it tried
+
+In `~/.local/state/fs-org-kit/runs/` (see `fs_org_kit/run_record.py` for other systems), one file per run, its path printed at the end. It survives a timeout, which used to report only "timed out". Reasoning in [DESIGN.md](DESIGN.md).
+
 ### A misplaced param or rule attachment is an error, not silence
 
 These may make a standard that validated before fail now. Each one was already being ignored.

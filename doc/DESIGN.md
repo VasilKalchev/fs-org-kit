@@ -140,6 +140,7 @@ fs-org-kit/
     param_refs.py                  {ref = "dotted.path"} param values
     path_keys.py                   what real location a path key names
     path_patterns.py               glob keys in [paths."..."]
+    run_record.py                  the list of changes a `--fix` run tried
     runner.py                      executes rules against the real filesystem
     sandbox.py                     audit-hook harness rule scripts run inside
     validator.py                   validates a populated standard
@@ -295,6 +296,14 @@ Two decisions shaped it:
 The writable set is `{cache, temp}` for a checker, and additionally `{root} ∪ {targets}` for a fixer. Targets are listed separately from root because a catalog key may name a location outside it.
 
 A violation raises an exception deriving from `BaseException` rather than `Exception`, since rule scripts routinely wrap their work in `except Exception` and a swallowed violation would be reported as an ordinary failure or as success. Violations are also recorded, so even `except BaseException` can't turn one into a clean result.
+
+### The core records what fixers change, not the fixers
+
+A `--fix` run writes every move, copy, deletion and other change to a file of its own, `runs/<time>-<pid>.jsonl` in the user's state directory (`fs_org_kit/run_record.py` documents the format). The audit hook sees each change before it happens, so it writes the line. No fixer needs code for it, a user's own included, and one stopped by the timeout still leaves a complete list, where a fixer reporting its own would lose it.
+
+The price is that a line means "tried": a move that fails is listed too. What a program started by a fixer does is invisible to the hook, so only its command line is listed. `--no-sandbox` leaves no record, and the run says so.
+
+It is not in the cache, which may be cleared at any time. A record that can't be written is a warning, not a reason to refuse the fix.
 
 ## Validation vs. Execution
 

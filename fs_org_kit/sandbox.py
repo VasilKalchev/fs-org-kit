@@ -77,6 +77,8 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
+from fs_org_kit.run_record import ChangeList, is_under
+
 try:
     import fcntl
 except ImportError:  # Windows, which has no dir_fd support either
@@ -145,6 +147,8 @@ class Policy:
     subprocess: bool = False
     native: bool = False
     unrestricted_writes: bool = False
+    record: str = ""  # where to list changes (fs_org_kit.run_record), "" for nowhere
+    unrecorded: tuple[str, ...] = ()
 
     @classmethod
     def for_invocation(
@@ -155,8 +159,10 @@ class Policy:
         targets: list[Path],
         root_dir: Path | None,
         cache_dir: Path | None,
+        record: Path | None = None,
     ) -> Policy:
         writable: list[Path] = []
+        unrecorded: list[str] = []
         if cache_dir is not None:
             writable.append(cache_dir)
         writable.append(Path(tempfile.gettempdir()))
@@ -164,12 +170,21 @@ class Policy:
             if root_dir is not None:
                 writable.append(root_dir)
             writable.extend(targets)
+        if record is not None:
+            temp = _normalize(tempfile.gettempdir())
+            fixed = [_normalize(p) for p in (root_dir, *targets) if p is not None]
+            if not any(is_under(temp, (p,)) or is_under(p, (temp,)) for p in fixed):
+                unrecorded.append(temp)
+            if cache_dir is not None:
+                unrecorded.append(_normalize(cache_dir))
         return cls(
             writable=tuple(sorted({_normalize(p) for p in writable})),
             network="network" in granted,
             subprocess="subprocess" in granted,
             native="native" in granted,
             unrestricted_writes="unrestricted_writes" in granted,
+            record="" if record is None else str(record),
+            unrecorded=tuple(unrecorded),
         )
 
     def to_json(self) -> str:
@@ -180,6 +195,8 @@ class Policy:
                 "subprocess": self.subprocess,
                 "native": self.native,
                 "unrestricted_writes": self.unrestricted_writes,
+                "record": self.record,
+                "unrecorded": list(self.unrecorded),
             }
         )
 
@@ -192,6 +209,8 @@ class Policy:
             subprocess=bool(raw.get("subprocess", False)),
             native=bool(raw.get("native", False)),
             unrestricted_writes=bool(raw.get("unrestricted_writes", False)),
+            record=raw.get("record", ""),
+            unrecorded=tuple(raw.get("unrecorded", ())),
         )
 
     def wrap(self, argv: list[str]) -> list[str]:
@@ -244,6 +263,13 @@ def _normalize(path: Path | str) -> str:
     prefix are followed, which is what makes a symlink out of a writable
     directory not a way around the policy."""
     return os.path.realpath(os.fspath(path))
+
+
+def _entry_path(path: str) -> str:
+    """The directory entry a path names: its folder resolved, a symlink at
+    the end of it not."""
+    head, tail = os.path.split(path.rstrip(os.sep))
+    return path if tail in ("", ".", "..") else os.path.join(os.path.realpath(head or "."), tail)
 
 
 _WRITE_EVENT_PATH_ARGS = {
@@ -314,11 +340,7 @@ def _event_path(event: str, args: tuple, index: int) -> str:
     fd = args[fd_index] if fd_index is not None and len(args) > fd_index else -1
     if isinstance(fd, int) and fd >= 0 and not os.path.isabs(path):
         path = os.path.join(_fd_path(fd), path)
-    if event in _ENTRY_EVENTS:
-        head, tail = os.path.split(path.rstrip(os.sep))
-        if tail not in ("", ".", ".."):
-            path = os.path.join(os.path.realpath(head or "."), tail)
-    return path
+    return _entry_path(path) if event in _ENTRY_EVENTS else path
 
 
 _NETWORK_EVENTS = frozenset(
@@ -353,6 +375,9 @@ _SUBPROCESS_EVENTS = frozenset(
         "webbrowser.open",
     }
 )
+
+# Where the command line is among the arguments, when it isn't the first.
+_ARGV_INDEX = {"subprocess.Popen": 1, "os.exec": 1, "os.posix_spawn": 1, "os.spawn": 2}
 
 # Events that open a file for writing from C, without passing through
 # the `open` event - the database path is their first argument.
@@ -393,7 +418,25 @@ def _open_is_write(args: tuple) -> bool:
     return isinstance(flags, int) and bool(flags & _WRITE_FLAGS)
 
 
-def _install(policy: Policy) -> None:
+def _list_change(changes: ChangeList, event: str, args: tuple) -> None:
+    """Hand a write that is about to happen to the run's record."""
+    if event == "open" and not _open_is_write(args):
+        return
+    # what changes is the last path of a pair (from, to)
+    index = _WRITE_EVENT_PATH_ARGS.get(event, (0,))[-1]
+    if len(args) <= index or not _is_path(args[index]):
+        return  # a file descriptor, listed when it was opened
+    if os.fsdecode(os.fspath(args[index])) in (*ALWAYS_WRITABLE_FILES, ":memory:"):
+        return
+    source = None
+    if event in ("os.link", "os.symlink"):
+        source = os.fsdecode(os.fspath(args[0]))
+    elif index > 0 and _is_path(args[0]):
+        source = _entry_path(_event_path(event, args, 0))
+    changes.change(event, _entry_path(_event_path(event, args, index)), source)
+
+
+def _install(policy: Policy, changes: ChangeList | None = None) -> None:
     """Install the audit hook. Nothing before this point is policed, which
     is why the parent computes every path in the policy and the child does
     no discovery of its own."""
@@ -433,34 +476,44 @@ def _install(policy: Policy) -> None:
             if event in _SUBPROCESS_EVENTS:
                 if not policy.subprocess:
                     deny(f"running another process ({event}) - declare [sandbox] subprocess = true to allow it")
+                index = _ARGV_INDEX.get(event, 0)
+                if changes is not None and len(args) > index:  # a fork has none
+                    changes.program(event, args[index])
                 return
             if event in _NATIVE_EVENTS:
                 if not policy.native:
                     deny(f"a native/ctypes call ({event}) - declare [sandbox] native = true to allow it")
                 return
-            if policy.unrestricted_writes:
-                return
-            if event in _NATIVE_WRITE_EVENTS:
-                database = args[0] if args else None
-                if _is_path(database) and os.fsdecode(os.fspath(database)) != ":memory:" and not is_writable(database):
-                    deny(f"{event} on {os.fspath(database)!s}")
-                return
-            if event == "open":
-                if _open_is_write(args) and _is_path(args[0]) and not is_writable(args[0]):
-                    deny(f"write to {os.fspath(args[0])!s}")
-                return
-            for index in _WRITE_EVENT_PATH_ARGS[event]:
-                # A non-path argument here is a file descriptor, and the
-                # open() that produced it already passed this same check -
-                # denying it again would only reject legitimate work.
-                if (
-                    len(args) > index
-                    and _is_path(args[index])
-                    and not is_writable(_event_path(event, args, index), resolved=event in _ENTRY_EVENTS)
-                ):
-                    deny(f"{event} on {os.fspath(args[index])!s}")
+            if not policy.unrestricted_writes:
+                check_write(event, args)
+            if changes is not None:
+                try:
+                    _list_change(changes, event, args)
+                except (OSError, ValueError):
+                    pass  # a path that can't be read; the operation itself will say so
         finally:
             state.busy = False
+
+    def check_write(event: str, args: tuple) -> None:
+        if event in _NATIVE_WRITE_EVENTS:
+            database = args[0] if args else None
+            if _is_path(database) and os.fsdecode(os.fspath(database)) != ":memory:" and not is_writable(database):
+                deny(f"{event} on {os.fspath(database)!s}")
+            return
+        if event == "open":
+            if _open_is_write(args) and _is_path(args[0]) and not is_writable(args[0]):
+                deny(f"write to {os.fspath(args[0])!s}")
+            return
+        for index in _WRITE_EVENT_PATH_ARGS[event]:
+            # A non-path argument here is a file descriptor, and the
+            # open() that produced it already passed this same check -
+            # denying it again would only reject legitimate work.
+            if (
+                len(args) > index
+                and _is_path(args[index])
+                and not is_writable(_event_path(event, args, index), resolved=event in _ENTRY_EVENTS)
+            ):
+                deny(f"{event} on {os.fspath(args[index])!s}")
 
     sys.addaudithook(hook)
 
@@ -507,7 +560,8 @@ def main(argv: list[str] | None = None) -> int:
 
     import runpy  # imported before the hook is installed, so its own reads aren't policed
 
-    _install(policy)
+    changes = ChangeList(policy.record, policy.unrecorded) if policy.record else None
+    _install(policy, changes)
     try:
         runpy.run_path(script, run_name="__main__")
     except SystemExit as e:

@@ -345,6 +345,10 @@ Two things worth knowing while developing:
 
 `fs-org-run --no-sandbox` turns it off entirely.
 
+The same harness lists every change a fixer tries in the run's record
+(`fs_org_kit/run_record.py`), so your fixer doesn't have to report them
+one by one. It can't see inside a program your fixer starts.
+
 ### Rules that cache
 
 Most rules are stateless: read the filesystem, decide, exit. If yours

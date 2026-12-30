@@ -139,6 +139,14 @@ Every test points `$FS_ORG_KIT_CACHE_DIR` at a `tmp_path`, so the real user cach
 - **Runner**: an out-of-root target is invoked where it actually lives, an absent one contributes no invocation; `expand_pattern` globs an absolute pattern from the filesystem anchor (`Path.glob` refuses one outright) while a relative pattern still globs from root
 - **Root-aware comparison**: a relative key is placed under an absolute `root` before comparing, `..` segments collapse, a relative root leaves relative keys relative; through the validator, `~/usr/prj/a/` under root `~/usr/` and a `x/../prj/*/` spelling both collide with `prj/*/`
 
+### Run record tests (18 tests, `tests/test_run_record.py`)
+
+Driven through `main()` with a throwaway fixer, since the list is written from inside the fixer's process. `tests/conftest.py` points every test's records at a temp directory.
+
+- **What is listed**: a line before and after each fixer; each kind of change; a copied or deleted folder as one line; a symlink as itself; a started program's command line, once per start; not reads, blocked changes, or the temp directory
+- **When there is a record**: a fixer stopped by the timeout leaves every move it made; none without `--fix`, nor with `--no-sandbox`, which says so; one that can't be written is a warning; readable by its owner only
+- **Bundled moving fixers**: `staleness-v1` and `transfer-v1` list every item, on one disk and across two
+
 ### Sandbox tests (45 tests, `tests/test_sandbox.py`)
 
 Enforcement only exists in a child process, so these drive a real one: a
