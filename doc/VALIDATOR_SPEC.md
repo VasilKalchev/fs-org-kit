@@ -54,7 +54,11 @@ Both run by default. `--validate-only` / `--lint-only` narrow to one;
 - a rule's declared `scope` must be compatible with where it's attached
   (a `single`-only rule can't go under `paths.cross`, a `cross`-only
   rule can't attach to one path)
-- every rule attachment must have a non-empty `reason`
+- a `rules` table must name each rule it attaches
+  (`[[folders.rules.<rule-id>]]`, not `[[folders.rules]]`)
+- every rule attachment must have a non-empty `reason`, and may carry
+  only `params` beside it. Anything else is an error: a param written
+  there never reaches the rule
 - every param the rule declares with no default in its own manifest
   must be supplied at the attachment site
 - a param supplied that isn't declared in the rule's manifest is

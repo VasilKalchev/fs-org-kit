@@ -115,6 +115,9 @@ SUPPORTED_SCHEMA_MAJOR = 2
 META_KEYS_UNDER_PATHS = {"attributes", "rules", "cross"}
 META_KEYS_UNDER_RESERVED = {"prefix"}
 
+# Everything a rule attachment may carry.
+ATTACHMENT_KEYS = {"reason", "params"}
+
 
 # ---------------------------------------------------------------------
 # Source-location resolution (best-effort, regex-based - not a full AST)
@@ -702,6 +705,11 @@ class Validator:
         component_category: str | None = None,
     ) -> None:
         """Attachments straight from the TOML - no inheritance applied."""
+        if rules_table is not None and not isinstance(rules_table, dict):
+            # [[folders.rules]] taken literally parses to a list, which
+            # attaches nothing and would otherwise pass as a clean run
+            self.error(f"{location}.rules", f"must name the rule it attaches - write [[{location}.rules.<rule-id>]]")
+            return
         self._check_attachments(
             ((rule_id, [("", inst) for inst in instances]) for rule_id, instances in iter_rule_instances(rules_table)),
             location,
@@ -723,6 +731,11 @@ class Validator:
 
         if not inst.get("reason"):
             self.error(f"{inst_loc}.reason", "missing a non-empty `reason` (required at every attachment site)")
+
+        for key in sorted(set(inst) - ATTACHMENT_KEYS):
+            # An error, not a warning: an `exclude` written here is never
+            # passed on, and --fix would act on what it was meant to protect.
+            self.error(f"{inst_loc}.{key}", f"`{key}` isn't read here - a rule's params go in its `params` table")
 
         inst_params = inst.get("params", {})
         if not isinstance(inst_params, dict):

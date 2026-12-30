@@ -11,9 +11,27 @@ Four commands: `fs-org-validate`, `fs-org-run`, `fs-org-doc`,
 
 ## 0.5
 
+### A misplaced param or rule attachment is an error, not silence
+
+These may make a standard that validated before fail now. Each one was already being ignored.
+
+- Any key beside `reason` and `params` in a rule attachment. An `exclude` written there never reached the rule, so `--fix` moved what it was meant to protect.
+- `[[folders.rules]]` and `[[paths.rules]]` without a rule id, which attached nothing.
+- `staleness-v1`: the fixer rejects an `exclude` that isn't a list, as the checker did. Both scripts now read their params with the same code.
+
+### A stopped rule stops completely
+
+On a timeout, or when the runner itself is interrupted or terminated, a rule gets 5 seconds to clean up and is then killed together with everything it started. Its child processes used to keep running, and a half-made copy stayed behind. On Windows only the rule itself is stopped, without the grace period.
+
+### Fixes to `staleness-v1` and `transfer-v1`
+
+- Both: only a move between filesystems falls back to copy and delete. With a source that couldn't be deleted from, every run left another copy.
+- Both: a dated archive or target inside the scanned folder (`_arch-%Y`, `%Y-%m-%d-dump`) no longer swallows those of other dates.
+- `transfer-v1`: `min_age` looks at the newest thing inside a folder, not only at the folder itself.
+
 ### `staleness-v1` no longer deletes an archive inside the scanned folder
 
-- `staleness-v1` 1.3: with an archive inside the scanned folder and not excluded, `--fix` copied the archive into itself, then deleted it, copy included, and reported `fixed`. That move is now refused and reported as unresolved. Such an archive still needs an `exclude`, or it stays reported as stale. 1.2 introduced this.
+- `staleness-v1` 1.3: with an archive inside the scanned folder and not excluded, `--fix` copied the archive into itself, then deleted it, copy included, and reported `fixed`. 1.2 introduced this. An archive inside the scanned folder is no longer judged at all, and moving a folder into itself is refused.
 - `transfer-v1` 1.2: the same guard.
 - Sandbox: a name given with a `dir_fd` is resolved against that folder, not the working directory. `shutil.rmtree` in a fixer was blocked unless the run started inside `root`, and a delete outside `root` could pass.
 - Sandbox: moving or deleting a symlink is judged by where the link is, not where it points. One link pointing outside `root` used to stop a fixer halfway.

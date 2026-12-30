@@ -70,6 +70,7 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import sys
 import tempfile
 import threading
@@ -499,6 +500,10 @@ def main(argv: list[str] | None = None) -> int:
     # _shared module beside it - runs standalone but not under the
     # sandbox, which would make the harness look like the bug.
     sys.path.insert(0, str(Path(script).resolve().parent))
+
+    # How the runner stops a rule that ran out of time. Unhandled, SIGTERM
+    # would end the process without running the rule's cleanup code.
+    signal.signal(signal.SIGTERM, lambda signum, _frame: sys.exit(128 + signum))
 
     import runpy  # imported before the hook is installed, so its own reads aren't policed
 
