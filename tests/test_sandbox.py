@@ -23,13 +23,19 @@ import pytest
 from fs_org_kit.sandbox import CAPABILITIES, Policy, capabilities_for, child_env
 
 
-def run_under_sandbox(script_body: str, policy: Policy, tmp_path: Path, args: list[str] | None = None):
+needs_dir_fd = pytest.mark.skipif(os.unlink not in os.supports_dir_fd, reason="no dir_fd support here")
+needs_symlinks = pytest.mark.skipif(sys.platform == "win32", reason="symlink creation needs privileges on Windows")
+
+
+def run_under_sandbox(
+    script_body: str, policy: Policy, tmp_path: Path, args: list[str] | None = None, cwd: Path | None = None
+):
     """Write script_body to disk and run it wrapped exactly as the runner
     wraps a rule script."""
     script = tmp_path / "rule-check.py"
     script.write_text(script_body)
     argv = policy.wrap([sys.executable, str(script), *(args or [])])
-    return subprocess.run(argv, capture_output=True, text=True, env=child_env(), timeout=60)
+    return subprocess.run(argv, capture_output=True, text=True, env=child_env(), timeout=60, cwd=cwd)
 
 
 def writable_policy(*paths: Path, **caps) -> Policy:
@@ -232,6 +238,59 @@ class TestWritesAreBlocked:
         assert target.exists()
 
 
+class TestTheRightPathIsJudged:
+    """What an event names isn't always the path it changes."""
+
+    def test_rmtree_inside_the_policy_works_from_any_directory(self, tmp_path):
+        """rmtree deletes by name relative to an open folder. Those names
+        used to be resolved against the working directory."""
+        allowed, elsewhere = tmp_path / "allowed", tmp_path / "elsewhere"
+        (allowed / "junk" / "sub").mkdir(parents=True)
+        (allowed / "junk" / "sub" / "f.txt").write_text("x")
+        elsewhere.mkdir()
+        body = f"import shutil; shutil.rmtree({str(allowed / 'junk')!r})\n"
+        result = run_under_sandbox(body, writable_policy(allowed), tmp_path, cwd=elsewhere)
+        assert result.returncode == 0, result.stderr
+        assert not (allowed / "junk").exists()
+
+    @needs_dir_fd
+    def test_a_dir_fd_outside_the_policy_is_blocked(self, tmp_path):
+        """The working directory being writable says nothing about it."""
+        allowed, outside = tmp_path / "allowed", tmp_path / "outside"
+        allowed.mkdir()
+        outside.mkdir()
+        (outside / "f.txt").write_text("x")
+        body = f"import os; os.unlink('f.txt', dir_fd=os.open({str(outside)!r}, os.O_RDONLY))\n"
+        result = run_under_sandbox(body, writable_policy(allowed), tmp_path, cwd=allowed)
+        assert result.returncode != 0
+        assert "blocked os.remove" in result.stderr
+        assert (outside / "f.txt").exists()
+
+    @needs_symlinks
+    @pytest.mark.parametrize("call", ["os.rename(link, link + '-moved')", "os.unlink(link)"])
+    def test_a_link_is_judged_by_where_it_is(self, tmp_path, call):
+        """Moving or deleting a link never touches what it points to."""
+        allowed, outside = tmp_path / "allowed", tmp_path / "outside.txt"
+        allowed.mkdir()
+        outside.write_text("x")
+        (allowed / "link").symlink_to(outside)
+        body = f"import os; link = {str(allowed / 'link')!r}; {call}\n"
+        result = run_under_sandbox(body, writable_policy(allowed), tmp_path)
+        assert result.returncode == 0, result.stderr
+        assert outside.read_text() == "x"
+        assert not os.path.lexists(allowed / "link")
+
+    @needs_symlinks
+    def test_a_link_outside_the_policy_is_blocked_wherever_it_points(self, tmp_path):
+        allowed = tmp_path / "allowed"
+        allowed.mkdir()
+        (tmp_path / "link").symlink_to(allowed)
+        body = f"import os; os.unlink({str(tmp_path / 'link')!r})\n"
+        result = run_under_sandbox(body, writable_policy(allowed), tmp_path)
+        assert result.returncode != 0
+        assert (tmp_path / "link").is_symlink()
+
+
 class TestCapabilitiesAreEnforced:
     @pytest.mark.parametrize(
         "body,needle",
@@ -327,6 +386,16 @@ class TestScriptSemanticsArePreserved:
         result = run_under_sandbox("from _helper import VALUE\nprint(VALUE)\n", Policy(), tmp_path)
         assert result.returncode == 0, result.stderr
         assert "imported" in result.stdout
+
+    def test_a_module_in_the_working_directory_is_not_imported(self, tmp_path):
+        """A json.py in the folder the run starts from used to replace the
+        standard one in every rule, before the hook was installed."""
+        cwd = tmp_path / "downloads"
+        cwd.mkdir()
+        (cwd / "json.py").write_text("raise SystemExit('imported from the working directory')\n")
+        result = run_under_sandbox("import json; print(json.dumps({}))\n", Policy(), tmp_path, cwd=cwd)
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == "{}"
 
     def test_stdout_is_not_polluted_by_the_harness(self, tmp_path):
         """The runner parses stdout as exactly one JSON line."""

@@ -16,6 +16,8 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 RULE_DIR = Path(__file__).parent
 CHECK_SCRIPT = RULE_DIR / "transfer-v1-check.py"
 FIX_SCRIPT = RULE_DIR / "transfer-v1-fix.py"
@@ -396,6 +398,19 @@ class TestFlattenedNameCollisions:
         assert sorted(p.read_text() for p in target.iterdir()) == ["from a", "from b, longer"]
         assert verdict(run_check(params, [source, target]))["status"] == "ok"
 
+    @pytest.mark.skipif(sys.platform == "win32", reason="symlink creation needs privileges on Windows")
+    def test_a_folder_is_never_moved_into_itself(self, tmp_path):
+        """Selection skips the folder holding the target, but can't
+        recognize it behind a symlink while the target doesn't exist yet."""
+        source = tmp_path / "src"
+        (source / "arch").mkdir(parents=True)
+        (source / "arch" / "notes.txt").write_text("keep")
+        (tmp_path / "link").symlink_to(source)
+        result = verdict(run_fix(base_params(), [source, tmp_path / "link" / "arch" / "new"]))
+        assert result["status"] == "violation"
+        assert "into itself" in result["message"]
+        assert (source / "arch" / "notes.txt").read_text() == "keep"
+
     def test_an_excluded_folder_is_not_walked_into(self, tmp_path):
         source, target = tmp_path / "lib", tmp_path / "mirror"
         (source / "cache").mkdir(parents=True)
@@ -407,6 +422,4 @@ class TestFlattenedNameCollisions:
 
 
 if __name__ == "__main__":
-    import pytest
-
     pytest.main([__file__, "-v"])

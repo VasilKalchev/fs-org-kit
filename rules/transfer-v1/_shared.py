@@ -333,7 +333,10 @@ def move_entry(entry: Path, destination: Path) -> None:
     """A rename when source and target share a filesystem (atomic);
     otherwise an all-or-nothing copy, then removal of the source - never
     shutil.move's in-place copy, which leaves a partial tree under the
-    real name if it's interrupted."""
+    real name if it's interrupted. Moving a folder into itself is
+    refused: the copy would be removed along with the source."""
+    if entry.is_dir() and not entry.is_symlink() and destination.parent.resolve().is_relative_to(entry.resolve()):
+        raise OSError(f"cannot move {entry} into itself ({destination})")
     try:
         os.rename(entry, destination)
         return

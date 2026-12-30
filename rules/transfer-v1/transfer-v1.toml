@@ -1,4 +1,4 @@
-version = "1.1"
+version = "1.2"
 purpose = "Moves, copies, or syncs non-excluded entries from one cataloged path to another, e.g. sweeping a desktop into a dated inbox folder."
 severity = "info"
 scope = "cross"

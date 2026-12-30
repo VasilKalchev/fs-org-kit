@@ -76,6 +76,11 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
+try:
+    import fcntl
+except ImportError:  # Windows, which has no dir_fd support either
+    fcntl = None
+
 # Every capability a manifest's [sandbox] table may grant. Anything else
 # in that table is a typo, and discovery warns about it rather than
 # silently not granting what the author thought they'd asked for.
@@ -190,12 +195,14 @@ class Policy:
 
     def wrap(self, argv: list[str]) -> list[str]:
         """Turn `[python, script, ...rule args]` into the equivalent
-        invocation routed through this module's child half. `-B` keeps the
+        invocation routed through this module's child half. `-P` keeps the
+        working directory off sys.path, where a stray json.py would replace
+        the standard one before the hook is installed. `-B` keeps the
         interpreter from writing .pyc files for anything the rule imports,
         which would otherwise be a write nobody asked for, in a directory
         nobody declared."""
         interpreter, script, *rule_args = argv
-        return [interpreter, "-B", "-m", __spec__.name, self.to_json(), script, *rule_args]
+        return [interpreter, "-P", "-B", "-m", __spec__.name, self.to_json(), script, *rule_args]
 
 
 def child_env(env: dict[str, str] | None = None) -> dict[str, str]:
@@ -261,6 +268,57 @@ _WRITE_EVENT_PATH_ARGS = {
     "shutil.rmtree": (0,),
     "shutil.unpack_archive": (1,),
 }
+
+# event -> position of the dir_fd belonging to each path argument above
+_DIR_FD_ARGS = {
+    "os.mkdir": {0: 2},
+    "os.rmdir": {0: 1},
+    "os.remove": {0: 1},
+    "os.rename": {0: 2, 1: 3},
+    "os.link": {1: 3},
+    "os.symlink": {1: 2},
+    "os.chmod": {0: 2},
+    "os.chown": {0: 3},
+    "os.utime": {0: 3},
+}
+
+# These act on the directory entry itself, never on what a symlink at
+# that name points to.
+_ENTRY_EVENTS = frozenset(
+    {
+        "os.rmdir",
+        "os.remove",
+        "os.rename",
+        "os.link",
+        "os.symlink",
+        "shutil.move",
+        "shutil.rmtree",
+    }
+)
+
+
+def _fd_path(fd: int) -> str:
+    """The folder an open descriptor refers to."""
+    if sys.platform == "darwin":
+        return os.fsdecode(fcntl.fcntl(fd, fcntl.F_GETPATH, bytes(1024)).rstrip(b"\0"))
+    return os.readlink(f"/proc/self/fd/{fd}")
+
+
+def _event_path(event: str, args: tuple, index: int) -> str:
+    """The path an event is about to change. A name given with a dir_fd
+    (how shutil.rmtree deletes) is relative to that folder, not to the
+    working directory."""
+    path = os.fsdecode(os.fspath(args[index]))
+    fd_index = _DIR_FD_ARGS.get(event, {}).get(index)
+    fd = args[fd_index] if fd_index is not None and len(args) > fd_index else -1
+    if isinstance(fd, int) and fd >= 0 and not os.path.isabs(path):
+        path = os.path.join(_fd_path(fd), path)
+    if event in _ENTRY_EVENTS:
+        head, tail = os.path.split(path.rstrip(os.sep))
+        if tail not in ("", ".", ".."):
+            path = os.path.join(os.path.realpath(head or "."), tail)
+    return path
+
 
 _NETWORK_EVENTS = frozenset(
     {
@@ -348,12 +406,12 @@ def _install(policy: Policy) -> None:
     # would make nothing beneath it match.
     prefixes = tuple(w if w.endswith(os.sep) else w + os.sep for w in writable)
 
-    def is_writable(target: str) -> bool:
+    def is_writable(target: str, resolved: bool = False) -> bool:
         # /dev/stdout and /dev/stderr are symlinks into /proc, so they're
         # checked as named, before realpath turns them into something else
         if os.fsdecode(os.fspath(target)) in ALWAYS_WRITABLE_FILES:
             return True
-        real = _normalize(target)
+        real = target if resolved else _normalize(target)
         if real in ALWAYS_WRITABLE_FILES:
             return True
         return real in writable or real.startswith(prefixes)
@@ -394,7 +452,11 @@ def _install(policy: Policy) -> None:
                 # A non-path argument here is a file descriptor, and the
                 # open() that produced it already passed this same check -
                 # denying it again would only reject legitimate work.
-                if len(args) > index and _is_path(args[index]) and not is_writable(args[index]):
+                if (
+                    len(args) > index
+                    and _is_path(args[index])
+                    and not is_writable(_event_path(event, args, index), resolved=event in _ENTRY_EVENTS)
+                ):
                     deny(f"{event} on {os.fspath(args[index])!s}")
         finally:
             state.busy = False

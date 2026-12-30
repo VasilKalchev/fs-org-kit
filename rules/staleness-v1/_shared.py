@@ -102,7 +102,13 @@ def move_item(item: Path, destination: Path) -> None:
     temporary sibling name, renamed into place once whole, then removal
     of the source. shutil.move copies in place, so an interrupted
     cross-device move left a partial tree under the real name - and every
-    later run then refused to overwrite it."""
+    later run then refused to overwrite it.
+
+    An archive inside the scanned folder is itself a stale child. Moving
+    it into itself is refused: the copy would land inside the source, and
+    be removed along with it."""
+    if item.is_dir() and not item.is_symlink() and destination.parent.resolve().is_relative_to(item.resolve()):
+        raise OSError(f"cannot move {item} into itself ({destination})")
     try:
         os.rename(item, destination)
         return
