@@ -7,6 +7,9 @@ Run with: python -m pytest tests/test_runner.py -v
 import dataclasses
 import json
 import os
+import signal
+import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -802,6 +805,85 @@ class TestScriptOutputShape:
         result = self._invoke(tmp_path, catalog, body)
         assert result.status == "violation"
         assert result.message == "日本 ü"
+
+
+def wait_for(condition, seconds: float = 20.0) -> bool:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if condition():
+            return True
+        time.sleep(0.05)
+    return False
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs POSIX signals and process groups")
+class TestStoppingARule:
+    """Nothing a rule started goes on changing files after the run."""
+
+    # Marks that it started, and cleans up when it is asked to stop
+    TIDY = """
+import pathlib, time
+partial = pathlib.Path({partial!r})
+partial.write_text("half a copy")
+try:
+    time.sleep(60)
+finally:
+    partial.unlink()
+"""
+
+    def _invoke(self, tmp_path, catalog, body, **kwargs):
+        script = tmp_path / "slow-v1-check.py"
+        script.write_text(body)
+        (tmp_path / "target").mkdir()
+        entry = dataclasses.replace(catalog["file-extensions-v1"], check_script=script)
+        inv = Invocation("slow-v1", entry, "loc", "reason", {}, target_path=tmp_path / "target")
+        return invoke_script(script, inv, is_fix=False, **kwargs)
+
+    def test_a_timeout_stops_what_the_rule_started(self, tmp_path, catalog):
+        beat = tmp_path / "beat"
+        child = f"import time\nwhile True:\n open({str(beat)!r}, 'a').write('x'); time.sleep(0.05)"
+        body = f"import subprocess, sys; subprocess.run([sys.executable, '-c', {child!r}])\n"
+        result = self._invoke(tmp_path, catalog, body, timeout=2, sandboxed=False)
+        assert result.status == "broken"
+        assert "timed out" in result.message
+        size = beat.stat().st_size
+        time.sleep(0.5)
+        assert beat.stat().st_size == size > 0
+
+    def test_a_timed_out_rule_gets_to_clean_up(self, tmp_path, catalog):
+        partial = tmp_path / "partial"
+        script = self.TIDY.format(partial=str(partial)) + "\n"
+        started = tmp_path / "started"
+        script = script.replace("try:", f"pathlib.Path({str(started)!r}).touch()\ntry:", 1)
+        result = self._invoke(tmp_path, catalog, script, timeout=2)
+        assert "timed out" in result.message
+        assert started.exists()
+        assert not partial.exists()
+
+    @pytest.mark.parametrize("signum", [signal.SIGINT, signal.SIGTERM])
+    def test_ending_the_runner_ends_the_rule(self, tmp_path, signum):
+        partial = tmp_path / "partial"
+        rule_dir = tmp_path / "rules.own" / "slow-v1"
+        rule_dir.mkdir(parents=True)
+        (rule_dir / "slow-v1.toml").write_text('version = "1.0"\npurpose = "p"\n[params]\nnames = []\n')
+        (rule_dir / "slow-v1-check.py").write_text(self.TIDY.format(partial=str(partial)))
+        std_path = tmp_path / "std.toml"
+        std_path.write_text(
+            f"root = '{tmp_path}'\n\n{minimal_meta()}\n[paths]\n[folders]\n"
+            '[[folders.rules.slow-v1]]\nreason = "r"\n[enums]\n'
+        )
+        runner = subprocess.Popen(
+            [sys.executable, "-m", "fs_org_kit.runner", str(std_path)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            assert wait_for(partial.exists)
+            runner.send_signal(signum)
+            assert runner.wait(timeout=20) != 0
+            assert not partial.exists()
+        finally:
+            runner.kill()
 
 
 class TestSeverity:

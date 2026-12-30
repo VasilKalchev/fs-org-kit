@@ -253,6 +253,31 @@ typo_param = "this doesn't exist"
         assert len(warnings) == 1
         assert "typo_param" in warnings[0].message
 
+    def test_a_param_beside_reason_is_an_error(self, tmp_path):
+        """It never reaches the rule, so --fix would act on what an
+        `exclude` written there was meant to protect."""
+        standard_toml = (
+            BOILERPLATE_HEAD
+            + """
+[paths.attributes]
+names = ["purpose"]
+
+[paths."test/"]
+purpose = "Test"
+
+[[paths."test/".rules.staleness-v1]]
+reason = "r"
+exclude = ["_*"]
+params = {mode = "stale", threshold = "90d", destination = "arch"}
+"""
+            + BOILERPLATE_TAIL
+        )
+
+        issues, _ = validate(standard_toml, tmp_path)
+        errors = [i for i in issues if i.level == "error" and i.location.endswith(".exclude")]
+        assert len(errors) == 1
+        assert "`params`" in errors[0].message
+
 
 class TestValidatorPatternKeys:
     """Glob-style [paths."..."] keys (fs_org_kit.path_patterns) - the
@@ -1264,6 +1289,30 @@ paths = ["a/", "b/"]
         issues, _ = validate(standard_toml, tmp_path)
         errors = self.errors_at(issues, "paths.cross")
         assert errors and "[[paths.cross]]" in errors[0].message
+
+    @pytest.mark.parametrize("location", ["paths", "folders"])
+    def test_rules_attached_without_a_rule_id_are_reported(self, tmp_path, location):
+        """[[folders.rules]] parses to a list, which attached nothing and
+        passed as a clean run."""
+        standard_toml = (
+            'root = "~/usr/"\n\n'
+            + minimal_meta()
+            + f"""
+[[{location}.rules]]
+reason = "r"
+
+[paths.attributes]
+names = ["purpose"]
+
+[folders.attributes]
+names = ["purpose"]
+
+[enums]
+"""
+        )
+        issues, _ = validate(standard_toml, tmp_path)
+        errors = self.errors_at(issues, f"{location}.rules")
+        assert errors and f"[[{location}.rules.<rule-id>]]" in errors[0].message
 
     def test_a_top_level_section_that_isnt_a_table_is_reported(self, tmp_path):
         standard_toml = 'root = "~/usr/"\npaths = "x"\n\n' + minimal_meta() + "[folders]\n[enums]\n"

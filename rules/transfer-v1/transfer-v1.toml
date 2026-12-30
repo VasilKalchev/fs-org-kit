@@ -48,14 +48,16 @@ protocol_version = "1.0"
 # A target that happens to resolve inside the source it's fed from
 # (a dated archive folder living under the tree being swept, say) isn't
 # rejected - it's skipped during the scan instead, so it can't collect
-# itself. Only the exact same path for both is refused outright.
+# itself. Neither can its folders from other days: directly inside the
+# source, any folder whose name fits the dated target is left alone. Only
+# the exact same path for both is refused outright.
 #
 # WHAT MOVES
 #
 # By default: every entry directly in the source. `exclude` (globs)
 # holds entries back. `min_age` (3d, 2w, 1m) leaves recent arrivals
 # alone, which is what makes this safe to run on a folder still being
-# added to. `recursive = true` transfers entries out of subfolders
+# added to; a folder is as recent as the newest thing inside it. `recursive = true` transfers entries out of subfolders
 # individually, flattening them into the target - off by default, since
 # moving a folder whole is nearly always what's meant.
 #

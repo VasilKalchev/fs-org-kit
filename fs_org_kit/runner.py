@@ -112,6 +112,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import signal
 import subprocess
 import sys
 from collections.abc import Iterator
@@ -136,6 +137,9 @@ from fs_org_kit.validator import (
 )
 
 DEFAULT_TIMEOUT_SECONDS = 30.0
+
+# How long a rule that is being stopped gets to clean up after itself.
+STOP_GRACE_SECONDS = 5.0
 
 _COLOR = {
     "violation": "\033[33m",
@@ -439,6 +443,65 @@ def collect_invocations(
 # ---------------------------------------------------------------------
 
 
+def _signal_group(process: subprocess.Popen, signum: int) -> None:
+    try:
+        os.killpg(process.pid, signum)
+    except (ProcessLookupError, PermissionError):
+        pass  # everything in it is already gone (macOS says EPERM for that)
+
+
+def _stop(process: subprocess.Popen) -> None:
+    """End a rule and whatever it started: ask first, so a fixer can remove
+    a half-made copy, then kill. Windows has no process groups to signal,
+    so there only the rule itself is stopped."""
+    if os.name == "nt":
+        process.kill()
+        return
+    _signal_group(process, signal.SIGTERM)
+    try:
+        process.wait(timeout=STOP_GRACE_SECONDS)
+    except subprocess.TimeoutExpired:
+        pass
+    finally:  # a second Ctrl-C while waiting included
+        _signal_group(process, signal.SIGKILL)
+
+
+def _run_child(argv: list[str], env: dict[str, str], timeout: float) -> subprocess.CompletedProcess:
+    """subprocess.run, except that nothing the rule started outlives a
+    timeout or an interrupted run. The child gets its own session, so a
+    Ctrl-C reaches it only through _stop."""
+    with subprocess.Popen(
+        argv,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+        start_new_session=True,
+    ) as process:
+        try:
+            stdout, stderr = process.communicate(timeout=timeout)
+        except BaseException:
+            _stop(process)
+            raise
+    return subprocess.CompletedProcess(argv, process.returncode, stdout, stderr)
+
+
+def _exit_on_signal(signum: int, _frame: Any) -> None:
+    raise SystemExit(128 + signum)
+
+
+def _stop_children_on_signals() -> None:
+    """Turn a termination of the runner into an exception, so that
+    _run_child stops the rule it is waiting for. In a session of its own, a
+    fixer wouldn't notice the terminal closing."""
+    for name in ("SIGTERM", "SIGHUP"):
+        signum = getattr(signal, name, None)
+        if signum is not None and signal.getsignal(signum) is signal.SIG_DFL:
+            signal.signal(signum, _exit_on_signal)
+
+
 def invoke_script(
     script: Path,
     invocation: Invocation,
@@ -482,15 +545,7 @@ def invoke_script(
         env = child_env()
 
     try:
-        result = subprocess.run(
-            argv,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-            env=child_io_env(env),
-        )
+        result = _run_child(argv, child_io_env(env), timeout)
     except subprocess.TimeoutExpired:
         return RunResult(invocation, "broken", f"timed out after {timeout:.0f}s")
     except OSError as e:
@@ -664,6 +719,7 @@ def main(argv: list[str] | None = None) -> int:
     # Each result is printed as it arrives, not after the whole pass: a
     # run that dies or is interrupted partway must still show what the
     # fixers before that point already changed on disk.
+    _stop_children_on_signals()
     results = []
     for inv in invocations:
         result = run_invocation(inv, args.fix, timeout=args.timeout, sandboxed=not args.no_sandbox)

@@ -279,9 +279,9 @@ class TestFixer:
 
     @pytest.mark.parametrize("destination", ["prj/_arch", "prj/_arch/%Y"])
     def test_an_archive_inside_the_scanned_folder_is_never_moved_into_itself(self, tmp_path, destination):
-        """Everything in an archive is old, so the archive is a stale
-        child too. It used to be copied into itself and then deleted,
-        copy included, with status "fixed"."""
+        """Everything in an archive is old, so the archive looked like a
+        stale child too. It used to be copied into itself and then
+        deleted, copy included, with status "fixed"."""
         active = tmp_path / "prj"
         project = active / "_arch" / "thesis"
         project.mkdir(parents=True)
@@ -289,11 +289,44 @@ class TestFixer:
         old_file(active, "forgotten.txt", 300)
         params = {"mode": "stale", "threshold": "90d", "destination": destination, "create_destination": True}
         result = run(FIX_SCRIPT, params, active, fix=True)
-        assert status(result) == "violation"
-        assert "into itself" in message(result)
+        assert status(result) == "fixed"
+        assert message(result).startswith("1 item(s)")
         assert (project / "notes.txt").read_text() == "x"
         assert not (active / "forgotten.txt").exists()
         assert len(list(active.rglob("notes.txt"))) == 1
+
+    @pytest.mark.parametrize("script, fix", [(CHECK_SCRIPT, False), (FIX_SCRIPT, True)])
+    def test_archives_of_other_years_are_not_judged(self, tmp_path, script, fix):
+        """Only names the destination can produce are archives."""
+        active = tmp_path / "prj"
+        for name in ("_arch-2019", "_arch-notes"):
+            (active / name).mkdir(parents=True)
+            old_file(active / name, "f.txt", 300)
+        params = {
+            "mode": "stale",
+            "threshold": "90d",
+            "destination": "prj/_arch-%Y",
+            "create_destination": True,
+        }
+        assert message(run(script, params, active, fix=fix)).startswith("1 item(s)")
+        assert (active / "_arch-2019" / "f.txt").exists()
+        assert (active / "_arch-notes").exists() != fix
+
+    @pytest.mark.skipif(sys.platform == "win32" or os.geteuid() == 0, reason="needs enforced folder permissions")
+    def test_a_source_that_cannot_be_removed_from_is_not_copied(self, tmp_path):
+        """Any failed rename used to fall back to a copy, and each run
+        left another one behind."""
+        active, archive = tmp_path / "prj", tmp_path / "_arch"
+        active.mkdir()
+        archive.mkdir()
+        old_file(active, "f.txt", 300)
+        active.chmod(0o555)
+        try:
+            params = {"mode": "stale", "threshold": "90d", "destination": "_arch"}
+            assert status(run(FIX_SCRIPT, params, active, fix=True)) == "violation"
+        finally:
+            active.chmod(0o755)
+        assert list(archive.iterdir()) == []
 
     def test_a_missing_destination_is_unfixable_and_never_created(self, tmp_path):
         active, _ = self._setup(tmp_path)
@@ -427,6 +460,17 @@ class TestArguments:
     def test_non_list_exclude_is_broken(self, tmp_path):
         params = {"mode": "stale", "threshold": "90d", "exclude": "*.log"}
         assert run(CHECK_SCRIPT, params, tmp_path).returncode != 0
+
+    def test_fixer_rejects_a_non_list_exclude_too(self, tmp_path):
+        """It used to match the string's single characters, so the item it
+        named was moved."""
+        active = tmp_path / "prj"
+        active.mkdir()
+        (tmp_path / "_arch").mkdir()
+        old_file(active, "keep.txt", 300)
+        params = {"mode": "stale", "threshold": "90d", "destination": "_arch", "exclude": "keep.txt"}
+        assert run(FIX_SCRIPT, params, active, fix=True).returncode != 0
+        assert (active / "keep.txt").exists()
 
     def test_nonexistent_path_is_broken(self, tmp_path):
         assert run(CHECK_SCRIPT, {"mode": "stale", "threshold": "90d"}, tmp_path / "nope").returncode != 0

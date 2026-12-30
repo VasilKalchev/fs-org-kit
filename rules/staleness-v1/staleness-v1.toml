@@ -55,6 +55,10 @@ create_destination = false
 #           collision at the destination is never overwritten - that
 #           item is reported as unresolved, not silently clobbered.
 #
+#           An archive inside --path ("prj/_arch" for prj/) is never
+#           judged itself, since everything in it is old. With a dated
+#           name, neither are the archives of other dates.
+#
 #           strftime placeholders are expanded against the time of the
 #           run, so the destination can be dated: "_arch/%Y" files each
 #           archived item under the year it was archived, which is what

@@ -11,6 +11,8 @@ standalone or through the runner.
 
 from __future__ import annotations
 
+import calendar
+import errno
 import fnmatch
 import json
 import os
@@ -54,6 +56,40 @@ def resolve_target(raw: str, source: Path, now: float | None = None) -> Path:
     return Path(rendered)
 
 
+NUMERIC_DIRECTIVES = "CdGgHIjklMmSsUuVWwYy"
+NAMED_DIRECTIVES = {
+    "a": calendar.day_abbr, "A": calendar.day_name, "b": calendar.month_abbr, "B": calendar.month_name,
+}  # fmt: skip
+
+
+def dated_name_pattern(template: str) -> re.Pattern:
+    """Matches a folder name `template` renders to on any day, not only
+    today, so that yesterday's target is recognized too."""
+    regex = ""
+    for part in re.split(r"(%[-_0^#]?[A-Za-z%])", template):
+        if part == "%%":
+            regex += "%"
+        elif not re.fullmatch(r"%[-_0^#]?[A-Za-z]", part):
+            regex += re.escape(part)
+        elif part[-1] in NUMERIC_DIRECTIVES:
+            regex += r"\d+"
+        elif part[-1] in NAMED_DIRECTIVES:
+            regex += "(?:" + "|".join(re.escape(n) for n in NAMED_DIRECTIVES[part[-1]] if n) + ")"
+        else:
+            regex += re.escape(time.strftime(part))
+    return re.compile(regex)
+
+
+def own_targets(raw: str, source: Path) -> re.Pattern | None:
+    """The names, directly in source, of every folder a dated target inside
+    source has had or will have. None when the target is elsewhere."""
+    try:
+        inside = Path(raw.replace("{name}", source.name)).relative_to(source)
+    except ValueError:
+        return None
+    return dated_name_pattern(inside.parts[0]) if inside.parts else None
+
+
 def matches_any(name: str, globs: list) -> bool:
     return any(fnmatch.fnmatch(name, g) for g in globs)
 
@@ -68,6 +104,7 @@ class Settings:
     min_age_seconds: int
     on_conflict: str
     create_target: bool
+    own_targets: re.Pattern | None = None
 
 
 class BadParams(Exception):
@@ -133,7 +170,28 @@ def read_settings(raw_params: str, paths: list[str]) -> Settings:
         min_age_seconds=min_age_seconds,
         on_conflict=on_conflict,
         create_target=bool(params.get("create_target", True)),
+        own_targets=own_targets(target_spec, source),
     )
+
+
+def is_recent(item: Path, cutoff: float) -> bool:
+    """Whether an item, or anything inside it, changed after `cutoff`. A
+    folder's own mtime doesn't move when a file deeper down is edited."""
+    try:
+        if item.lstat().st_mtime > cutoff:
+            return True
+    except OSError:
+        return True  # can't be judged, so it isn't known to be old
+    if item.is_symlink() or not item.is_dir():
+        return False
+    for folder, subfolders, files in os.walk(item):
+        for name in subfolders + files:
+            try:
+                if os.lstat(os.path.join(folder, name)).st_mtime > cutoff:
+                    return True
+            except OSError:
+                continue
+    return False
 
 
 def select_entries(
@@ -142,12 +200,13 @@ def select_entries(
     exclude: list,
     recursive: bool,
     min_age_seconds: int,
+    own_targets: re.Pattern | None = None,
     now: float | None = None,
 ) -> list[Path]:
     """Everything in source eligible to transfer, in a stable order.
     Anything at or under the target is skipped so a dated target that
     happens to sit inside the source it's fed from can't consume
-    itself."""
+    itself, and neither can its folders from other days (`own_targets`)."""
     now = time.time() if now is None else now
     resolved_target = target.resolve() if target.exists() else target
     selected: list[Path] = []
@@ -162,12 +221,8 @@ def select_entries(
         return probe == resolved_target or resolved_target.is_relative_to(probe)
 
     def consider(item: Path) -> None:
-        if min_age_seconds:
-            try:
-                if now - item.lstat().st_mtime < min_age_seconds:
-                    return
-            except OSError:
-                return
+        if min_age_seconds and is_recent(item, now - min_age_seconds):
+            return
         selected.append(item)
 
     def walk(folder: Path) -> None:
@@ -183,6 +238,8 @@ def select_entries(
                 continue
             child_is_dir = child.is_dir()
             if is_target(child, child_is_dir):
+                continue
+            if own_targets and child_is_dir and folder == source and own_targets.fullmatch(child.name):
                 continue
             if recursive and child_is_dir and not child.is_symlink():
                 walk(child)
@@ -265,6 +322,7 @@ def pending(settings: Settings) -> tuple[list[Path], set[str]]:
         settings.exclude,
         settings.recursive,
         settings.min_age_seconds,
+        settings.own_targets,
     )
     shared = shared_names(entries)
     if settings.operation == "move":
@@ -340,8 +398,9 @@ def move_entry(entry: Path, destination: Path) -> None:
     try:
         os.rename(entry, destination)
         return
-    except OSError:
-        if os.path.lexists(destination):
+    except OSError as e:
+        # Any other failure would hit the removal too, after the copy
+        if e.errno != errno.EXDEV or os.path.lexists(destination):
             raise
     copy_entry(entry, destination)
     _remove(entry)

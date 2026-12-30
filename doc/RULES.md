@@ -394,6 +394,7 @@ both match, and sweeps entries not seen for `cache_ttl_days`.
 import argparse, json, sys
 from pathlib import Path
 
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--path", required=True)
@@ -419,6 +420,7 @@ def main() -> int:
     else:
         print(json.dumps({"status": "ok"}))
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())
@@ -463,6 +465,11 @@ If your fixer moves or removes a folder, invocations already planned
 against its old location report `skipped` and don't run. That status is
 the runner's own - no script returns it, and there's nothing to handle
 in yours. Their targets get checked on the next run, not this one.
+
+A fixer that runs past `--timeout` (30 seconds by default) is sent
+`SIGTERM`, which arrives as a `SystemExit`, and is killed 5 seconds
+later along with anything it started. Remove half-made files in a
+`finally` or `except BaseException`. On Windows it is killed at once.
 
 ### If a rule has no fixer
 
@@ -595,7 +602,11 @@ def main() -> int:
     if not violations:
         print(json.dumps({"status": "ok"}))
     else:
-        print(json.dumps({"status": "violation", "message": f"{len(violations)} file(s) with a disallowed extension: ..."}))
+        print(
+            json.dumps(
+                {"status": "violation", "message": f"{len(violations)} file(s) with a disallowed extension: ..."}
+            )
+        )
     return 0
 ```
 

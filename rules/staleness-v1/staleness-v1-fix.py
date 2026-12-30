@@ -20,9 +20,8 @@ import argparse
 import json
 import os
 import sys
-from pathlib import Path
 
-from _shared import find_violations, move_item, parse_duration, resolve_destination
+from _shared import BadParams, find_violations, move_item, read_settings, resolve_destination
 
 
 def main() -> int:
@@ -37,57 +36,24 @@ def main() -> int:
         return 1
 
     try:
-        params = json.loads(args.params)
-    except json.JSONDecodeError as e:
-        print(f"error: --params is not valid JSON: {e}", file=sys.stderr)
-        return 1
-
-    mode = params.get("mode")
-    if mode not in ("stale", "active"):
-        print(f"error: mode must be 'stale' or 'active', got {mode!r}", file=sys.stderr)
-        return 1
-
-    threshold = params.get("threshold")
-    if not threshold:
-        print("error: threshold is required", file=sys.stderr)
-        return 1
-    try:
-        threshold_seconds = parse_duration(threshold)
-    except ValueError as e:
+        settings = read_settings(args.params, args.path)
+    except BadParams as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
-
-    basis = params.get("basis", "mtime")
-    if basis not in ("mtime", "atime"):
-        print(f"error: basis must be 'mtime' or 'atime', got {basis!r}", file=sys.stderr)
-        return 1
-
-    exclude_globs = params.get("exclude", [])
-    destination_param = params.get("destination")
-    if not destination_param:
+    if not settings.destination:
         print("error: destination is required", file=sys.stderr)
         return 1
 
-    create_destination = params.get("create_destination", False)
-    if not isinstance(create_destination, bool):
-        print("error: create_destination must be a boolean", file=sys.stderr)
-        return 1
-
-    root = Path(args.path)
-    if not root.is_dir():
-        print(f"error: --path is not a directory: {root}", file=sys.stderr)
-        return 1
-
-    violations = find_violations(root, mode, threshold_seconds, basis, exclude_globs)
+    violations = find_violations(settings)
 
     if not violations:
         print(json.dumps({"status": "ok"}))
         return 0
 
-    destination = resolve_destination(destination_param, root)
+    destination = resolve_destination(settings.destination, settings.root)
 
     if not destination.is_dir():
-        if not create_destination:
+        if not settings.create_destination:
             print(
                 json.dumps(
                     {

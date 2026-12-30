@@ -92,6 +92,31 @@ class TestSelection:
         assert "old.txt" in result["message"]
         assert "fresh.txt" not in result["message"]
 
+    def test_min_age_looks_inside_a_folder(self, tmp_path):
+        """Editing a file deep in a project doesn't touch the project
+        folder's own mtime."""
+        source = tmp_path / "desk"
+        for name in ("active", "idle"):
+            (source / name / "src").mkdir(parents=True)
+            (source / name / "src" / "f.txt").write_text("x")
+        aged(source / "idle" / "src" / "f.txt", 10)
+        for folder in ("active/src", "active", "idle/src", "idle"):
+            aged(source / folder, 10)
+        result = verdict(run_check(base_params(min_age="7d"), [source, tmp_path / "inbox"]))
+        assert "idle" in result["message"]
+        assert "active" not in result["message"]
+
+    def test_a_dated_target_inside_its_source_leaves_other_days_alone(self, tmp_path):
+        """Each day's folder used to swallow the previous one."""
+        source = tmp_path / "desk"
+        (source / "2020-01-01-dump").mkdir(parents=True)
+        (source / "2020-01-01-notes").mkdir()
+        (source / "a.txt").write_text("x")
+        assert verdict(run_fix(base_params(), [source, source / "%Y-%m-%d-dump"]))["status"] == "fixed"
+        assert (source / "2020-01-01-dump").is_dir()
+        assert not (source / "2020-01-01-notes").exists()
+        assert not (source / "a.txt").exists()
+
     def test_folders_move_whole_by_default(self, tmp_path):
         source = tmp_path / "desk"
         (source / "project" / "deep").mkdir(parents=True)
@@ -168,6 +193,20 @@ class TestMoveFixer:
         (source / "a.txt").write_text("x")
         assert verdict(run_fix(base_params(), [source, target]))["status"] == "fixed"
         assert verdict(run_check(base_params(), [source, target]))["status"] == "ok"
+
+    @pytest.mark.skipif(sys.platform == "win32" or os.geteuid() == 0, reason="needs enforced folder permissions")
+    def test_a_source_that_cannot_be_removed_from_is_not_copied(self, tmp_path):
+        """Each run used to leave another numbered copy behind."""
+        source, target = tmp_path / "desk", tmp_path / "inbox"
+        source.mkdir()
+        target.mkdir()
+        (source / "a.txt").write_text("x")
+        source.chmod(0o555)
+        try:
+            assert verdict(run_fix(base_params(), [source, target]))["status"] == "violation"
+        finally:
+            source.chmod(0o755)
+        assert list(target.iterdir()) == []
 
     def test_creates_the_target_by_default(self, tmp_path):
         source, target = tmp_path / "desk", tmp_path / "inbox" / "dated"
