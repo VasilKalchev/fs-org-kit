@@ -102,6 +102,7 @@ class SandboxViolation(BaseException):
 # Parent side - building the policy
 # =====================================================================
 
+
 def capabilities_for(sandbox_table: object) -> tuple[set[str], list[str]]:
     """Read a manifest's [sandbox] table into (granted, complaints).
 
@@ -166,13 +167,15 @@ class Policy:
         )
 
     def to_json(self) -> str:
-        return json.dumps({
-            "writable": list(self.writable),
-            "network": self.network,
-            "subprocess": self.subprocess,
-            "native": self.native,
-            "unrestricted_writes": self.unrestricted_writes,
-        })
+        return json.dumps(
+            {
+                "writable": list(self.writable),
+                "network": self.network,
+                "subprocess": self.subprocess,
+                "native": self.native,
+                "unrestricted_writes": self.unrestricted_writes,
+            }
+        )
 
     @classmethod
     def from_json(cls, text: str) -> Policy:
@@ -226,6 +229,7 @@ def child_io_env(env: dict[str, str] | None = None) -> dict[str, str]:
 # Child side - enforcing the policy
 # =====================================================================
 
+
 def _normalize(path: Path | str) -> str:
     """realpath without requiring existence, so a not-yet-created file is
     judged by the directory it would land in. Symlinks in the existing
@@ -258,30 +262,61 @@ _WRITE_EVENT_PATH_ARGS = {
     "shutil.unpack_archive": (1,),
 }
 
-_NETWORK_EVENTS = frozenset({
-    "socket.connect", "socket.bind", "socket.getaddrinfo", "socket.gethostbyname",
-    "socket.sendto", "socket.sethostname", "urllib.Request", "ftplib.connect",
-    "smtplib.connect", "imaplib.open", "poplib.connect", "nntplib.connect",
-    "http.client.connect",
-})
+_NETWORK_EVENTS = frozenset(
+    {
+        "socket.connect",
+        "socket.bind",
+        "socket.getaddrinfo",
+        "socket.gethostbyname",
+        "socket.sendto",
+        "socket.sethostname",
+        "urllib.Request",
+        "ftplib.connect",
+        "smtplib.connect",
+        "imaplib.open",
+        "poplib.connect",
+        "nntplib.connect",
+        "http.client.connect",
+    }
+)
 
-_SUBPROCESS_EVENTS = frozenset({
-    "subprocess.Popen", "os.system", "os.exec", "os.posix_spawn", "os.spawn",
-    "os.fork", "os.forkpty", "pty.spawn", "os.startfile", "webbrowser.open",
-})
+_SUBPROCESS_EVENTS = frozenset(
+    {
+        "subprocess.Popen",
+        "os.system",
+        "os.exec",
+        "os.posix_spawn",
+        "os.spawn",
+        "os.fork",
+        "os.forkpty",
+        "pty.spawn",
+        "os.startfile",
+        "webbrowser.open",
+    }
+)
 
 # Events that open a file for writing from C, without passing through
 # the `open` event - the database path is their first argument.
 _NATIVE_WRITE_EVENTS = frozenset({"sqlite3.connect"})
 
-_NATIVE_EVENTS = frozenset({
-    "ctypes.dlopen", "ctypes.dlsym", "ctypes.dlsym/handle", "ctypes.call_function",
-    "ctypes.addressof", "ctypes.set_exception",
-})
+_NATIVE_EVENTS = frozenset(
+    {
+        "ctypes.dlopen",
+        "ctypes.dlsym",
+        "ctypes.dlsym/handle",
+        "ctypes.call_function",
+        "ctypes.addressof",
+        "ctypes.set_exception",
+    }
+)
 
 _WATCHED = (
-    frozenset(_WRITE_EVENT_PATH_ARGS) | _NETWORK_EVENTS | _SUBPROCESS_EVENTS | _NATIVE_EVENTS
-    | _NATIVE_WRITE_EVENTS | {"open"}
+    frozenset(_WRITE_EVENT_PATH_ARGS)
+    | _NETWORK_EVENTS
+    | _SUBPROCESS_EVENTS
+    | _NATIVE_EVENTS
+    | _NATIVE_WRITE_EVENTS
+    | {"open"}
 )
 
 # Bits that mean "this open() can modify the file". os.open reports its
@@ -348,8 +383,7 @@ def _install(policy: Policy) -> None:
                 return
             if event in _NATIVE_WRITE_EVENTS:
                 database = args[0] if args else None
-                if _is_path(database) and os.fsdecode(os.fspath(database)) != ":memory:" \
-                        and not is_writable(database):
+                if _is_path(database) and os.fsdecode(os.fspath(database)) != ":memory:" and not is_writable(database):
                     deny(f"{event} on {os.fspath(database)!s}")
                 return
             if event == "open":
@@ -428,8 +462,7 @@ def main(argv: list[str] | None = None) -> int:
         # `except BaseException` or a bare `except:`. The invocation still
         # fails, so a swallowed violation can't be reported as success.
         print(
-            f"sandbox: blocked {violations[0]} [{_describe(policy)}] "
-            f"- the rule script suppressed this and continued",
+            f"sandbox: blocked {violations[0]} [{_describe(policy)}] - the rule script suppressed this and continued",
             file=sys.stderr,
         )
         return 1

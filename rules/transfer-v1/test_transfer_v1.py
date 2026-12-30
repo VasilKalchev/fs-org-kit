@@ -56,7 +56,6 @@ def base_params(**overrides) -> dict:
 
 
 class TestSelection:
-
     def test_loose_files_are_reported(self, tmp_path):
         source, target = tmp_path / "desk", tmp_path / "inbox"
         source.mkdir()
@@ -143,7 +142,6 @@ class TestSelection:
 
 
 class TestMoveFixer:
-
     def test_moves_files_and_empties_the_source(self, tmp_path):
         source, target = tmp_path / "desk", tmp_path / "inbox"
         source.mkdir()
@@ -228,7 +226,6 @@ class TestMoveFixer:
 
 
 class TestCopyFixer:
-
     def test_copies_and_leaves_the_source_intact(self, tmp_path):
         source, target = tmp_path / "lib", tmp_path / "mirror"
         source.mkdir()
@@ -257,7 +254,6 @@ class TestCopyFixer:
 
 
 class TestSyncFixer:
-
     def test_missing_entries_are_synced(self, tmp_path):
         source, target = tmp_path / "lib", tmp_path / "mirror"
         target.mkdir(parents=True)
@@ -289,7 +285,6 @@ class TestSyncFixer:
 
 
 class TestArgumentHandling:
-
     def test_checker_rejects_fix(self, tmp_path):
         source, target = tmp_path / "a", tmp_path / "b"
         source.mkdir()
@@ -349,9 +344,18 @@ class TestArgumentHandling:
         source, target = tmp_path / "a", tmp_path / "b"
         source.mkdir()
         result = subprocess.run(
-            [sys.executable, str(CHECK_SCRIPT), "--paths", str(source), "--paths", str(target),
-             "--params", "{not json"],
-            capture_output=True, text=True,
+            [
+                sys.executable,
+                str(CHECK_SCRIPT),
+                "--paths",
+                str(source),
+                "--paths",
+                str(target),
+                "--params",
+                "{not json",
+            ],
+            capture_output=True,
+            text=True,
         )
         assert result.returncode != 0
 
@@ -404,4 +408,5 @@ class TestFlattenedNameCollisions:
 
 if __name__ == "__main__":
     import pytest
+
     pytest.main([__file__, "-v"])

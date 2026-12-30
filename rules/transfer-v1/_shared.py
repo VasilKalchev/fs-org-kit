@@ -125,9 +125,13 @@ def read_settings(raw_params: str, paths: list[str]) -> Settings:
         raise BadParams(f"source and target resolve to the same path ({source})")
 
     return Settings(
-        source=source, target=target, operation=operation, exclude=exclude,
+        source=source,
+        target=target,
+        operation=operation,
+        exclude=exclude,
         recursive=bool(params.get("recursive", False)),
-        min_age_seconds=min_age_seconds, on_conflict=on_conflict,
+        min_age_seconds=min_age_seconds,
+        on_conflict=on_conflict,
         create_target=bool(params.get("create_target", True)),
     )
 
@@ -256,8 +260,11 @@ def pending(settings: Settings) -> tuple[list[Path], set[str]]:
     source is *supposed* to still hold its own copy, so that isn't
     evidence anything is still outstanding."""
     entries = select_entries(
-        settings.source, settings.target, settings.exclude,
-        settings.recursive, settings.min_age_seconds,
+        settings.source,
+        settings.target,
+        settings.exclude,
+        settings.recursive,
+        settings.min_age_seconds,
     )
     shared = shared_names(entries)
     if settings.operation == "move":
